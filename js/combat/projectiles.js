@@ -1,0 +1,63 @@
+/**
+ * Projéteis do herói e dos inimigos: disparo, colisão e explosões.
+ */
+import { TAU, chance, dist, rand } from '../core/utils.js';
+
+export const PROJ_COLORS = { snipe: '#ffd24a', arcane: '#9fd0ff', arrow: '#d9cfb4', pierce: '#8fffd0', arrowE: '#d9cfb4', efire: '#ff8a2a', bone: '#6fe3ff', web: '#eeeeee', venom: '#b6ff5a', dark: '#c77dff', rock: '#a08a6a', fireball: '#ff7a2a' };
+
+export const PROJ_NAMES = { arrowE: 'Flecha de Esqueleto', efire: 'Fogo Demoníaco', bone: 'Ossos Amaldiçoados', web: 'Teia Venenosa', venom: 'Veneno', dark: 'Energia Sombria', rock: 'Pedra Arremessada' };
+
+// métodos de Game definidos neste módulo (instalados na classe com mixin())
+export const projectileMethods = {
+  // ------------------------------------------------------------ projéteis, efeitos, partículas
+  shoot(o) {
+    this.projectiles.push({ x: o.x, y: o.y, vx: Math.cos(o.a) * o.speed, vy: Math.sin(o.a) * o.speed, a: o.a, r: o.r, dmg: o.dmg, crit: o.crit, owner: o.owner, kind: o.kind, life: o.life, max: o.life, explode: o.explode || 0, burn: o.burn || 0, mark: o.mark || 0, pierce: o.pierce || 0, hitSet: o.pierce ? new Set() : null });
+  },
+  enemyShot(x, y, a, speed, dmg, kind, o) {
+    o = o || {};
+    this.projectiles.push({ x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, a, r: o.r || 6, dmg, owner: 'e', kind, life: 3.2, max: 3.2, slow: o.slow || 0, poison: kind === 'venom' ? 2.5 : (kind === 'web' ? 1.5 : 0), spin: rand(0, TAU) });
+  },
+  updateProjectiles(dt) {
+    const D = this.dungeon, p = this.player;
+    for (const pr of this.projectiles) {
+      if (pr.dead) continue;
+      pr.life -= dt; if (pr.spin !== undefined) pr.spin += dt * 12;
+      const nx = pr.x + pr.vx * dt, ny = pr.y + pr.vy * dt;
+      if (D.solidAt(nx, ny)) { pr.dead = true; this.impact(pr); continue; }
+      pr.x = nx; pr.y = ny;
+      const k = pr.kind;
+      if (k === 'fireball' || k === 'efire') { if (Math.random() < 0.9) this.particle(pr.x, pr.y, rand(-20, 20) - pr.vx * 0.05, rand(-20, 20) - pr.vy * 0.05, rand(0.2, 0.4), rand(2, 4), chance(0.5) ? '#ff8a2a' : '#ffd24a'); }
+      else if (k === 'arcane') { if (Math.random() < 0.5) this.particle(pr.x, pr.y, 0, 0, 0.25, 2.5, '#9fd0ff'); }
+      else if (k === 'pierce') this.particle(pr.x, pr.y, 0, 0, 0.3, 3, '#8fffd0');
+      else if (k === 'snipe') this.particle(pr.x, pr.y, 0, 0, 0.35, 2.5, '#ffd24a');
+      else if ((k === 'dark' || k === 'bone' || k === 'venom') && Math.random() < 0.3) this.particle(pr.x, pr.y, 0, 0, 0.3, 2, PROJ_COLORS[k]);
+      if (pr.owner === 'p') {
+        for (const e of this.enemies) {
+          if (e.dead || e.alpha < 0.3 || (pr.hitSet && pr.hitSet.has(e))) continue;
+          const rr = e.r + pr.r; if (Math.abs(e.x - pr.x) > rr + 6 || Math.abs(e.y - 4 - pr.y) > rr + 6) continue;
+          if (dist(e.x, e.y - 4, pr.x, pr.y) < rr) {
+            if (pr.explode) { pr.dead = true; this.impact(pr); break; }
+            this.hitEnemy(e, pr.dmg, { crit: pr.crit, knock: k === 'pierce' || k === 'snipe' ? 120 : 60, ang: pr.a, mark: pr.mark });
+            if (pr.hitSet) { pr.hitSet.add(e); this.sparks(pr.x, pr.y, '#8fffd0', 4); }
+            else { pr.dead = true; this.impact(pr); break; }
+          }
+        }
+      } else if (!p.dead && dist(p.x, p.y - 4, pr.x, pr.y) < p.r + pr.r - 1) {
+        if (!(p.iframes > 0 && (p.dodge || p.dash)) && this.damagePlayer(pr.dmg, pr, { slow: pr.slow, poison: pr.poison })) { pr.dead = true; this.impact(pr); }
+      }
+      if (!pr.dead && pr.life <= 0) { pr.dead = true; if (pr.explode) this.impact(pr); }
+    }
+    if (this.projectiles.some(q => q.dead)) this.projectiles = this.projectiles.filter(q => !q.dead);
+  },
+  impact(pr) {
+    if (pr.explode) {
+      this.explosionFx(pr.x, pr.y, pr.explode, '#ff7a2a'); this.sound.play('explode'); this.shake(5);
+      for (const e of this.enemies) {
+        if (e.dead) continue; const d = dist(e.x, e.y, pr.x, pr.y);
+        if (d < pr.explode + e.r && this.dungeon.los(pr.x, pr.y, e.x, e.y)) this.hitEnemy(e, pr.dmg * (d < pr.explode * 0.5 ? 1 : 0.75), { crit: pr.crit, burn: pr.burn, knock: 150, ang: Math.atan2(e.y - pr.y, e.x - pr.x) });
+      }
+      return;
+    }
+    this.sparks(pr.x - pr.vx * 0.012, pr.y - pr.vy * 0.012, PROJ_COLORS[pr.kind] || '#ffffff', 5);
+  },
+};

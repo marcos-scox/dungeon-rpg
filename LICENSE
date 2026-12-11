@@ -1,0 +1,42 @@
+LICENÇA DO PROJETO: AINDA NÃO DEFINIDA (DECISÃO DO PROPRIETÁRIO)
+
+Copyright (c) 2026 [NOME DO TITULAR — preencha com o seu nome ou o da sua organização]
+
+Todos os direitos reservados.
+
+Enquanto o proprietário não escolher uma licença, nenhuma permissão é concedida
+para copiar, modificar, distribuir ou usar este código, os gráficos ou os sons,
+exceto para jogar o jogo publicado. Publicar o repositório no GitHub como público
+NÃO concede uma licença de uso: os termos do GitHub permitem apenas ver o código
+e criar forks dentro da plataforma.
+
+-------------------------------------------------------------------------------
+O QUE DECIDIR: escolha uma das opções abaixo, substitua este arquivo pelo texto
+oficial da licença escolhida (https://choosealicense.com) e atualize a seção
+"Créditos e licenças" do README.md.
+-------------------------------------------------------------------------------
+
+1. Manter "Todos os direitos reservados" (situação atual)
+   + Você mantém controle total; ninguém pode reutilizar o código legalmente.
+   − Outras pessoas não podem contribuir com segurança nem reaproveitar partes.
+
+2. MIT (permissiva)
+   + Qualquer pessoa pode usar, copiar, modificar, vender e incorporar o jogo em
+     projetos fechados, desde que mantenha o aviso de copyright.
+   − Você abre mão de controlar usos comerciais: alguém pode publicar uma versão
+     modificada (inclusive paga) sem devolver melhorias.
+
+3. GPL-3.0 (copyleft)
+   + Qualquer pessoa pode usar e modificar, mas versões distribuídas precisam
+     continuar abertas sob a mesma licença.
+   − Empresas costumam evitar código GPL; ainda permite uso comercial.
+   Observação: em sites e jogos de navegador, a AGPL-3.0 estende essa obrigação
+   a quem só disponibiliza o jogo on-line.
+
+4. Licença para os gráficos e textos separada do código (por exemplo,
+   CC BY-NC 4.0 para o conteúdo artístico)
+   + Permite compartilhar o conteúdo, impedindo uso comercial.
+   − Licenças Creative Commons não são recomendadas para código; use-as só
+     para arte, textos e música, combinadas com uma licença de software.
+
+Dúvidas jurídicas específicas devem ser confirmadas com um advogado.

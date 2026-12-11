@@ -1,0 +1,44 @@
+/* Ajustes para telas menores e celulares (carregado por último). */
+@media (max-width:900px){
+  .inv-body{grid-template-columns:200px 1fr;gap:12px;padding:10px}
+  .detail-col{grid-column:1/-1;border-left:none;border-top:1px solid var(--line);padding:10px 0 0;min-height:0}
+  .equip-grid{grid-template-columns:repeat(3,56px);grid-template-rows:repeat(3,56px);gap:6px}
+  .eslot{width:56px;height:56px}
+  .summary{margin-top:8px;font-size:12px}
+  .camp-cols{grid-template-columns:1fr}
+  .char-body{grid-template-columns:1fr}
+  .help-cols{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .inv-body{grid-template-columns:1fr}
+  .equip-col{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap}
+}
+@media (max-height:520px),(max-width:600px){
+  .bar{width:140px;height:13px}.bar span{line-height:12px;font-size:9.5px}
+  .bar.xp{height:5px}
+  .portrait,.portrait canvas{width:44px;height:44px}
+  .lvl-badge{min-width:20px;height:20px;font-size:11px}
+  #hud-tl{padding:5px 8px 5px 5px;gap:7px}
+  .hud-name{font-size:11px}
+  .hud-row{font-size:11px}
+  #minimap{width:96px;height:96px}
+  #loc-name{font-size:12px}#loc-floor{font-size:10px}
+  #enemy-indicator{font-size:11px;padding:2px 6px}
+  .hbtn{width:32px;height:32px}
+  #toasts{top:calc(70px + var(--sat))}
+  .toast{font-size:12px}
+  #boss-bar{top:calc(8px + var(--sat));width:40vw}
+  #boss-name{font-size:12px}
+  .ccard{width:min(250px,92vw)}
+  .title{font-size:clamp(34px,8vw,60px)}
+}
+@media (max-height:520px) and (orientation:landscape){
+  #hud-tr{display:grid;grid-template-columns:auto auto;grid-template-areas:"loc loc" "side map";gap:6px;align-items:start;justify-items:end}
+  #hud-location{grid-area:loc}
+  #minimap{grid-area:map}
+  #hud-side{grid-area:side}
+}
+@media (max-height:420px){
+  #touch-actions{transform:scale(.86);transform-origin:right bottom}
+  #joy-base{transform:scale(.9)}
+}

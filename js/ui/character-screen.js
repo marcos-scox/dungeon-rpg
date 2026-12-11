@@ -1,0 +1,51 @@
+/**
+ * Tela do personagem: atributos (com origem de cada bônus), estatísticas, habilidades, missões e conquistas.
+ */
+import { ATTR_INFO, xpForLevel } from '../character/attributes.js';
+import { raceModsText } from '../character/races.js';
+import { SKILLS } from '../character/skills.js';
+import { $, esc, fmt, fmtTime } from '../core/utils.js';
+import { ACHIEVEMENTS, QUESTS } from '../progression/achievements.js';
+import { paintIcon } from './icons.js';
+import { dmgRange } from './inventory-screen.js';
+
+// métodos de UI definidos neste módulo (instalados na classe com mixin())
+export const characterScreenMethods = {
+  renderCharacter() {
+    const g = this.g, p = g.player; if (!p) return;
+    this.drawPortrait($('char-portrait'), p.cls, 0, p.race);
+    $('char-id').innerHTML = `<div style="font-size:19px;color:var(--gold2)">${esc(p.name)}</div><div class="muted">${p.R.name} ${p.C.name} · Nível ${p.level}</div><div class="small muted">Raça: ${raceModsText(p.R).join(', ')}</div><div class="small muted">Experiência: ${fmt(p.xp)} / ${fmt(xpForLevel(p.level))}</div>`;
+    const at = $('char-attrs'); at.innerHTML = '';
+    for (const k of ['str', 'def', 'int', 'agi']) {
+      const row = document.createElement('div'); row.className = 'attr'; const eq = p.raw[k] - p.base[k], rm = p.R.mods[k] || 0;
+      const parts = [`base ${p.base[k]}`]; if (eq) parts.push(`equip. ${eq > 0 ? '+' : ''}${eq}`); if (rm) parts.push(`${p.R.name} ${rm > 0 ? '+' : '−'}${Math.round(Math.abs(rm) * 100)}%`);
+      row.innerHTML = `<div><div class="an">${ATTR_INFO[k].n}${p.C.primary === k ? ' ★' : ''}</div><div class="ad">${ATTR_INFO[k].d}</div><div class="ab2">${parts.join(' · ')}</div></div><div class="av">${p[k]}</div>`;
+      const b = document.createElement('button'); b.textContent = '+'; b.title = 'Adicionar 1 ponto em ' + ATTR_INFO[k].n; b.disabled = p.points <= 0;
+      b.addEventListener('click', () => { if (p.allocate(k)) { g.sound.play('click'); this.renderCharacter(); g.save(); } });
+      row.appendChild(b); at.appendChild(row);
+    }
+    $('char-points').textContent = p.points > 0 ? `Pontos disponíveis: ${p.points}` : 'Suba de nível para ganhar mais pontos.';
+    $('char-derived').innerHTML = [
+      ['Vida', `${Math.ceil(p.hp)} / ${p.maxHp}`], ['Mana', `${Math.floor(p.mp)} / ${p.maxMp}`], ['Dano', dmgRange(p)],
+      ['Armadura', `${p.armor} (−${Math.round((1 - 100 / (100 + p.armor)) * 100)}% de dano)`], ['Chance de crítico', Math.round(p.crit * 100) + '%'],
+      ['Velocidade de ataque', Math.round(p.aspd * 100) + '%'], ['Velocidade de movimento', Math.round(p.speed)], ['Regeneração de mana', p.mregen.toFixed(1) + '/s'],
+      ['Regeneração de vida', p.hregen.toFixed(1) + '/s'], ['Redução de recarga', Math.round(p.cdr * 100) + '%'], ['Roubo de vida', Math.round(p.leech * 100) + '%'],
+      ['Resistência', Math.round(p.res * 100) + '% (projéteis, magia, veneno, lentidão)'],
+    ].map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('');
+    const sk = $('char-skills'); sk.innerHTML = '';
+    const addSk = (icon, name, meta, desc) => { const r = document.createElement('div'); r.className = 'sk-row'; const cv = document.createElement('canvas'); cv.width = 80; cv.height = 80; paintIcon(cv, icon, '#ffffff'); r.appendChild(cv); r.insertAdjacentHTML('beforeend', `<div><div class="skn">${name}</div><div class="skc">${meta}</div><div class="skd">${desc}</div></div>`); sk.appendChild(r); };
+    addSk(p.C.attack.icon, p.C.attack.name, 'Ataque básico · sem custo', p.C.attack.desc);
+    p.C.skills.forEach((id, i) => { const S = SKILLS[id]; addSk(S.icon, `${S.name} <span class="muted small">[${i + 1}]</span>`, `Mana ${S.cost} · Recarga ${(S.cd * (1 - p.cdr)).toFixed(1)} s`, S.desc); });
+    addSk(p.racial.icon, `${p.racial.name} <span class="muted small">[4]</span>`, `Habilidade racial (${p.R.name}) · sem custo · Recarga ${p.racial.cd} s`, p.racial.desc);
+    const s = g.stats;
+    $('char-quests').innerHTML = QUESTS.map(q => {
+      const st = g.quests[q.id], cls = !st ? 'locked' : st.state;
+      const label = !st ? 'Bloqueada' : st.state === 'done' ? `Concluída em ${new Date(st.doneAt).toLocaleDateString('pt-BR')}` : 'Em andamento' + (q.prog ? ` · ${q.prog(g)}` : '');
+      return `<div class="quest ${cls}"><span class="qi">${st && st.state === 'done' ? '✓' : st ? '◆' : '·'}</span><div><div class="qn">${esc(q.name)}</div><div class="qd">${esc(q.desc)} <i>${label}</i></div></div></div>`;
+    }).join('');
+    const got = new Map(g.achievements.map(a => [a.id, a.at]));
+    $('ach-count').textContent = `${got.size}/${ACHIEVEMENTS.length}`;
+    $('char-ach').innerHTML = ACHIEVEMENTS.map(a => { const at = got.get(a.id); return `<div class="ach ${at ? 'on' : ''}" title="${esc(a.desc)}"><div class="an2">${at ? '★' : '☆'} ${esc(a.name)}</div><div class="ad2">${esc(a.desc)}${at ? ` · ${new Date(at).toLocaleDateString('pt-BR')}` : ''}</div></div>`; }).join('');
+    $('char-records').innerHTML = [['Inimigos derrotados', fmt(s.kills)], ['Campeões derrotados', fmt(s.elites)], ['Chefes derrotados', s.bosses], ['Baús abertos', s.chests], ['Ouro coletado', '◆ ' + fmt(s.gold)], ['Mortes', s.deaths], ['Tempo de jogo', fmtTime(s.time)]].map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('');
+  },
+};

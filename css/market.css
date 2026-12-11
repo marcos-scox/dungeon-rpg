@@ -1,0 +1,30 @@
+/* Mercado: resumo no acampamento e tela de compra. */
+/* mercado */
+.mk-sum{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px;padding:8px 10px;border:1px solid #33261a;background:rgba(0,0,0,.28);border-radius:3px}
+.mk-clock{font-size:20px;color:var(--gold2);letter-spacing:.08em;font-variant-numeric:tabular-nums}
+.mk-box{width:min(1040px,100%)}
+.mk-bar{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--line);font-size:13px;color:#cbbd9f}
+.mk-bar .mk-clock{font-size:16px}
+.mk-tabs{display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px 0}
+.mk-tab{padding:4px 10px;font-size:12px;border:1px solid #4e3a1f;border-radius:3px;background:rgba(0,0,0,.3);color:#cbbd9f;cursor:pointer;font-family:inherit}
+.mk-tab.on{border-color:var(--gold);color:var(--gold2);background:rgba(80,55,25,.5)}
+.mk-tab small{color:var(--muted)}
+.mk-body{display:grid;grid-template-columns:1fr 300px;gap:14px;padding:10px 14px 14px}
+.mk-list{display:flex;flex-direction:column;gap:6px;max-height:min(62vh,560px);overflow-y:auto;padding-right:4px}
+.mk-row{display:grid;grid-template-columns:42px 1fr auto;gap:10px;align-items:center;padding:6px 8px;border:1px solid #33261a;background:rgba(0,0,0,.28);border-radius:3px;cursor:pointer}
+.mk-row:hover{border-color:#6a5230}.mk-row.sel{border-color:var(--gold);box-shadow:0 0 12px rgba(201,162,74,.25)}
+.mk-row.out{opacity:.5}
+.mk-row img{width:42px;height:42px}
+.mk-row .n{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mk-row .s{font-size:11.5px;color:var(--muted);line-height:1.35}
+.mk-row .s b{font-weight:normal;color:#9fd0ff}
+.mk-row .req.no{color:#ff8a7a}.mk-row .req{color:#cbbd9f}
+.mk-row .r{display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:96px}
+.mk-row .q{font-size:11px;color:var(--muted)}
+.mk-row .price{font-size:15px}
+.mk-row .price.no{color:#c96a5a}
+.mk-why{font-size:12px;color:#cbbd9f;margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+.mk-why div{display:flex;justify-content:space-between;gap:8px}
+.mk-empty{padding:18px;text-align:center;color:var(--muted);font-size:13px}
+@media (max-width:900px){.mk-body{grid-template-columns:1fr}.mk-detail{border-left:none;border-top:1px solid var(--line);padding:10px 0 0}.mk-list{max-height:none}}
+@media (max-width:560px){.mk-row{grid-template-columns:36px 1fr}.mk-row img{width:36px;height:36px}.mk-row .r{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center}}
