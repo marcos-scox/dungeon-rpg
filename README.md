@@ -45,6 +45,7 @@
 ## 3. Características principais
 
 - **15 combinações** de raça e classe, cada uma com habilidade racial e três habilidades de classe.
+- **15 skins de personagem** mapeadas por raça e classe, com quatro poses direcionais usadas na gameplay.
 - **Combate em tempo real** com esquiva, recargas, mana, críticos, efeitos de status e inimigos com comportamentos diferentes.
 - **6 masmorras**: cinco com três andares e um chefe no último, e o **Abismo Eterno**, com andares sem fim e um chefe a cada 5 andares.
 - **Masmorras procedurais** com salas, corredores, portas, baús, tochas e salas secretas atrás de paredes rachadas.
@@ -130,7 +131,7 @@ Todos os números ficam em `js/economy/economy.js` (`MARKET_CONFIG`).
 
 - **HTML5** e **CSS3**, sem frameworks.
 - **JavaScript** em **ES Modules**, sem bibliotecas externas e sem etapa de compilação.
-- **Canvas 2D:** todos os gráficos são desenhados por código (personagens, inimigos, cenários e ícones).
+- **Canvas 2D:** cenários, inimigos e efeitos são renderizados por código; as skins do jogador são sprites PNG direcionais.
 - **Web Audio API:** efeitos sonoros e música ambiente gerados em tempo real.
 - **IndexedDB** e **LocalStorage**, para o salvamento.
 - **BroadcastChannel:** avisa quando o mesmo personagem está aberto em duas abas.
@@ -145,6 +146,7 @@ dungeon-rpg/
 ├── .gitignore
 ├── .nojekyll               publica os arquivos como estão no GitHub Pages
 ├── assets/
+│   ├── characters/         sprites direcionais das 15 combinações raça/classe
 │   └── icons/favicon.svg
 ├── css/
 │   ├── main.css            variáveis, reset, botões, painéis e telas
@@ -175,7 +177,7 @@ dungeon-rpg/
     └── screenshots/
 ```
 
-Não há pastas de imagens, áudio ou fontes: os gráficos e os sons são gerados por código, e as fontes são as do sistema.
+As sprites direcionais das 15 combinações de raça e classe ficam em `assets/characters/`. Os demais gráficos e efeitos sonoros são renderizados ou gerados por código; as fontes são as do sistema.
 
 ## 12. Como executar localmente
 
