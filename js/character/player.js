@@ -29,7 +29,7 @@ export class Player {
     this.cds = [0, 0, 0, 0]; this.atkT = 0; this.dodgeCd = 0; this.iframes = 0; this.hurtT = 0; this.lastHit = 99;
     this.dodge = null; this.dash = null; this.swingT = 0; this.swingMax = 0.2; this.swingDir = 1; this.swingBig = false;
     this.kb = { x: 0, y: 0 }; this.st = { poison: 0, poisonDps: 0, slow: 0, tick: 0 }; this.buffs = { fury: 0, regen: 0, elfstep: 0, stoneskin: 0, nordic: 0, bulwark: 0 }; this.regenTick = 0;
-    this.anim = 0; this.moving = false; this.dead = false;
+    this.anim = 0; this.moving = false; this.dead = false; this.skillAnim = 0;
     this.recalc();
     this.hp = d.hp > 0 ? Math.min(d.hp, this.maxHp) : this.maxHp;
     this.mp = d.mp >= 0 && d.mp != null ? Math.min(d.mp, this.maxMp) : this.maxMp;
@@ -83,7 +83,7 @@ export class Player {
   heal(n) { const h = Math.min(this.maxHp - this.hp, n); if (h <= 0) return; this.hp += h; this.g.addText(this.x, this.y - 24, '+' + Math.round(h), '#6dff7a', 13); }
   update(dt) {
     const g = this.g, inp = g.input;
-    this.anim += dt;
+    this.anim += dt; this.skillAnim = Math.max(0, this.skillAnim - dt);
     for (let i = 0; i < 4; i++) if (this.cds[i] > 0) this.cds[i] -= dt;
     for (const k of ['regen', 'elfstep', 'stoneskin', 'nordic', 'bulwark']) if (this.buffs[k] > 0) this.buffs[k] -= dt;
     if (this.buffs.regen > 0) {   // Regeneração (Troll): 35% da vida em 5 s, em pulsos de 0,5 s
@@ -170,13 +170,13 @@ export class Player {
   }
   draw(g) {
     g.save(); g.translate(this.x, this.y);
-    if (this.dead) { g.globalAlpha = 0.85; g.rotate(Math.PI / 2 * (Math.cos(this.aim) < 0 ? -1 : 1)); drawHero(g, this.cls, { t: 0, aim: this.aim, swing: -1, race: this.race }); g.restore(); return; }
+    if (this.dead) { g.globalAlpha = 0.85; g.rotate(Math.PI / 2 * (Math.cos(this.aim) < 0 ? -1 : 1)); drawHero(g, this.cls, { t: Math.max(0, 1.8 - (g.deathT || 0)), aim: this.aim, swing: -1, race: this.race, dead: true }); g.restore(); return; }
     if ((this.dodge || this.dash) && this.iframes > 0) g.globalAlpha = 0.6;
     if (this.buffs.fury > 0) { const p = 0.5 + Math.sin(this.anim * 8) * 0.25; const gr = g.createRadialGradient(0, 0, 4, 0, 0, 24); gr.addColorStop(0, `rgba(255,60,20,${0.35 * p})`); gr.addColorStop(1, 'rgba(255,60,20,0)'); g.fillStyle = gr; circ(g, 0, 0, 24); }
     if (this.buffs.nordic > 0) { const p = 0.55 + Math.sin(this.anim * 10) * 0.25; const gr = g.createRadialGradient(0, -4, 4, 0, -4, 28); gr.addColorStop(0, `rgba(255,90,40,${0.4 * p})`); gr.addColorStop(1, 'rgba(120,160,255,0)'); g.fillStyle = gr; circ(g, 0, -4, 28); }
     if (this.buffs.regen > 0) { g.strokeStyle = `rgba(110,255,120,${0.35 + Math.sin(this.anim * 6) * 0.15})`; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 10, 15, 6, 0, 0, TAU); g.stroke(); }
     setFlash(this.hurtT > 0.1);
-    drawHero(g, this.cls, { t: this.anim, moving: this.moving, aim: this.aim, swing: this.swingT > 0 ? 1 - this.swingT / this.swingMax : -1, dir: this.swingDir, big: this.swingBig, race: this.race });
+    drawHero(g, this.cls, { t: this.anim, moving: this.moving, aim: this.aim, swing: this.swingT > 0 ? 1 - this.swingT / this.swingMax : -1, dir: this.swingDir, big: this.swingBig, skill: this.skillAnim > 0, hurt: this.hurtT > 0.1, race: this.race });
     setFlash(false);
     if (this.buffs.stoneskin > 0) { g.fillStyle = 'rgba(140,130,115,.32)'; ell(g, 0, -4, 13, 17); g.strokeStyle = 'rgba(200,190,170,.55)'; g.lineWidth = 1.2; ln(g, -6, -14, -2, -6); ln(g, -2, -6, -5, 2); ln(g, 5, -10, 3, -2); }
     if (this.buffs.bulwark > 0) { g.strokeStyle = `rgba(255,211,106,${0.55 + Math.sin(this.anim * 9) * 0.2})`; g.lineWidth = 2.5; g.beginPath(); g.arc(0, -4, 19, 0, TAU); g.stroke(); }

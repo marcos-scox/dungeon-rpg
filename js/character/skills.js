@@ -24,7 +24,7 @@ export const skillMethods = {
     if (this.mp < S.cost) { g.toast('Mana insuficiente', 'warn'); g.sound.play('error'); return; }
     const a = g.aimFor(src);
     if (this['sk_' + id](a, src) === false) return;
-    this.mp -= S.cost; this.cds[i] = S.cd * (1 - this.cdr); this.aim = a; this.aimHold = 0.4;
+    this.mp -= S.cost; this.cds[i] = S.cd * (1 - this.cdr); this.aim = a; this.aimHold = 0.4; this.skillAnim = 0.62;
   },
   sk_cleave(a) {
     this.swingT = this.swingMax = 0.3; this.swingDir *= -1; this.swingBig = true;
@@ -120,7 +120,7 @@ export const skillMethods = {
       case 'nordic': this.buffs.nordic = A.dur; g.sound.play('roar'); g.shake(5); g.effects.push({ type: 'ring', x: this.x, y: this.y, r0: 8, r1: 70, t: 0.45, max: 0.45, color: '#ff4a2a', w: 8, light: 1 }); g.toast('Fúria Nórdica: dano aumentado', 'good'); break;
       default: return false;
     }
-    this.cds[3] = A.cd; this.aimHold = 0.4;
+    this.cds[3] = A.cd; this.aimHold = 0.4; this.skillAnim = 0.62;
     return true;
   },
 };
