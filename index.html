@@ -128,26 +128,35 @@
 
   <!-- ================= Acampamento ================= -->
   <div id="scr-camp" class="screen hidden">
-    <div class="inner camp-wrap">
-      <div class="camp-head">
-        <div><h2 class="h2">Acampamento dos Exilados</h2><p class="muted small">A fogueira afasta as sombras... por enquanto. Sua vida e mana são restauradas aqui.</p></div>
-        <div class="camp-hero" id="camp-hero"></div>
-      </div>
-      <div class="camp-cols">
-        <section class="panel camp-sec"><h3>Masmorras</h3><div id="dungeon-list"></div></section>
-        <section class="panel camp-sec"><h3>Mercado de Umbra</h3>
-          <div class="mk-sum"><div><div class="muted small">Próxima renovação</div><div class="mk-clock" id="camp-mk-timer">--:--</div></div><div id="camp-mk-count" class="muted small"></div><button class="btn sm primary" id="camp-market">Abrir mercado (B)</button></div>
-          <div id="shop-list"></div>
-          <p class="muted small" style="margin-top:6px">Para vender, abra o Inventário e selecione um item. O comerciante paga no máximo 25% do preço de compra.</p></section>
-      </div>
-      <div class="row wrap">
-        <button class="btn sm" id="camp-inv">Inventário (I)</button>
-        <button class="btn sm" id="camp-char">Personagem (C)</button>
-        <button class="btn sm" id="camp-save">Salvar</button>
-        <button class="btn sm" id="camp-atlas">Atlas (M)</button>
-        <button class="btn sm" id="camp-settings">Configurações</button>
-        <button class="btn sm" id="camp-menu">Menu principal</button>
-      </div>
+    <div class="camp-lobby">
+      <div class="camp-backdrop"><i></i><i></i><i></i><i></i><span class="camp-mist"></span></div>
+      <header class="camp-topbar">
+        <div class="camp-brand"><span class="brand-mark">✦</span><div><b>UMBRA</b><small>Acampamento dos Exilados</small></div></div>
+        <div id="camp-hero" class="camp-hero"></div>
+        <div class="camp-top-actions"><button class="camp-icon-btn" id="camp-save" title="Salvar">⇩<span>Salvar</span></button><button class="camp-icon-btn" id="camp-settings" title="Configurações">⚙<span>Opções</span></button></div>
+      </header>
+      <main class="camp-main">
+        <nav class="camp-nav" aria-label="Sistemas do acampamento">
+          <div class="camp-nav-label">Refúgio</div>
+          <button class="camp-nav-btn active" data-camp-tab="dungeons"><span>♜</span><b>Masmorras</b><small>Explorar Umbra</small></button>
+          <button class="camp-nav-btn" id="camp-inv" data-camp-tab="inventory"><span>◈</span><b>Inventário</b><small>Itens e equipamentos</small></button>
+          <button class="camp-nav-btn" id="camp-char" data-camp-tab="character"><span>♙</span><b>Personagem</b><small>Atributos e conquistas</small></button>
+          <button class="camp-nav-btn" id="camp-market" data-camp-tab="market"><span>◇</span><b>Mercado</b><small>Mercadorias de Umbra</small></button>
+          <button class="camp-nav-btn" id="camp-atlas" data-camp-tab="atlas"><span>⌖</span><b>Atlas</b><small>Regiões descobertas</small></button>
+          <div class="camp-nav-foot"><button class="camp-nav-btn" id="camp-menu"><span>↩</span><b>Menu principal</b></button></div>
+        </nav>
+        <section class="camp-stage">
+          <div class="stage-kicker">A chama ainda arde</div><h1>Escolha seu destino</h1><p class="stage-sub">Sua vida e mana são restauradas no acampamento.</p>
+          <div class="hero-display"><div class="hero-rune"></div><div class="hero-glow"></div><div id="camp-stage-portrait" class="hero-portrait"><canvas width="240" height="280"></canvas></div><div class="hero-shadow"></div><div class="hero-spark spark-a"></div><div class="hero-spark spark-b"></div></div>
+          <div id="camp-stage-meta" class="hero-meta"></div>
+        </section>
+        <aside class="camp-side">
+          <div class="side-eyebrow">Próximo destino</div><div id="camp-recommendation" class="camp-recommendation"></div>
+          <section class="panel camp-side-market"><div class="side-title"><span>Mercado de Umbra</span><span class="side-dot"></span></div><div class="mk-sum"><div><div class="muted small">Renovação em</div><div class="mk-clock" id="camp-mk-timer">--:--</div></div><div id="camp-mk-count" class="muted small"></div></div><div id="shop-list"></div><p class="muted small">Venda itens pelo Inventário. O comerciante paga até 25% do preço de compra.</p></section>
+        </aside>
+      </main>
+      <section class="camp-dungeons panel"><div class="camp-dungeons-head"><div><div class="side-eyebrow">Mapa de Umbra</div><h2>Masmorras disponíveis</h2></div><div class="camp-status"><span class="status-pulse"></span><span>Expedição pronta</span></div></div><div id="dungeon-list"></div></section>
+      <footer class="camp-footer"><span>Progresso salvo neste navegador</span><span class="footer-sep">◆</span><span>IndexedDB ativo</span></footer>
     </div>
   </div>
 

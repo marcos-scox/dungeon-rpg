@@ -50,6 +50,10 @@ export class UI {
     on('camp-settings', () => this.showSettings());
     on('camp-atlas', () => this.toggleModal('map'));
     on('camp-market', () => this.toggleModal('market'));
+    document.querySelectorAll('.camp-nav-btn').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('.camp-nav-btn').forEach(other => other.classList.remove('active'));
+      btn.classList.add('active');
+    }));
     on('mk-close', () => this.closeModal());
     $('map-region').addEventListener('change', e => { this.mapKey = e.target.value; this.renderMap(); });
     on('p-settings', () => this.showSettings());
