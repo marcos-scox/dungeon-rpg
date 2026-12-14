@@ -4,8 +4,47 @@
 import { shade } from '../core/utils.js';
 import { FL, circ, ell, fs, ln, rrect, shadow, ss, tri } from './draw-utils.js';
 
+const REFERENCE = {
+  goblin: new URL('../../assets/enemies/goblin.png', import.meta.url).href,
+  skeleton: new URL('../../assets/enemies/skeleton.png', import.meta.url).href,
+  spider: new URL('../../assets/enemies/spider.png', import.meta.url).href,
+  orc: new URL('../../assets/enemies/orc.png', import.meta.url).href,
+  demon: new URL('../../assets/enemies/demon.png', import.meta.url).href,
+  knight: new URL('../../assets/enemies/knight.png', import.meta.url).href,
+  lich: new URL('../../assets/enemies/lich.png', import.meta.url).href,
+  spiderQueen: new URL('../../assets/enemies/spiderQueen.png', import.meta.url).href,
+  warlord: new URL('../../assets/enemies/warlord.png', import.meta.url).href,
+  archdemon: new URL('../../assets/enemies/archdemon.png', import.meta.url).href,
+  fallenKing: new URL('../../assets/enemies/fallenKing.png', import.meta.url).href,
+};
+const referenceCache = new Map();
+
+function drawReference(g, e) {
+  const key = e.isBoss ? e.def.id : e.type;
+  const src = REFERENCE[key];
+  if (!src) return false;
+  let entry = referenceCache.get(key);
+  if (!entry) {
+    const image = new Image();
+    entry = { image, ready: false, failed: false };
+    image.onload = () => { entry.ready = true; };
+    image.onerror = () => { entry.failed = true; };
+    image.src = src;
+    referenceCache.set(key, entry);
+  }
+  if (entry.failed) return false;
+  if (!entry.ready || !entry.image.naturalWidth) return true;
+  shadow(g, e.isBoss ? 13 : 10, 12);
+  const size = e.isBoss ? 54 : 48;
+  g.save(); g.scale(e.face || 1, 1); g.imageSmoothingEnabled = false;
+  g.drawImage(entry.image, -size / 2, -size + 8, size, size);
+  g.restore();
+  return true;
+}
+
 export const SPR = {
   goblin(g, e, t) {
+    if (drawReference(g, e)) return;
     const w = e.moving ? Math.sin(t * 16) : 0;
     shadow(g, 9, 10);
     g.save(); g.scale(e.face, 1);
@@ -22,6 +61,7 @@ export const SPR = {
     g.restore(); g.restore();
   },
   skeleton(g, e, t) {
+    if (drawReference(g, e)) return;
     const boss = e.isBoss, w = e.moving ? Math.sin(t * 12) : 0, bone = '#ddd6c1';
     shadow(g, boss ? 11 : 9, 12);
     g.save(); g.scale(e.face, 1);
@@ -54,6 +94,7 @@ export const SPR = {
     g.restore();
   },
   spider(g, e, t) {
+    if (drawReference(g, e)) return;
     const boss = e.isBoss, ph = e.moving ? t * 22 : t * 3, cr = e.windT > 0 ? 0.82 : 1;
     shadow(g, 14, 6);
     g.save(); g.rotate(e.rot || 0); g.scale(cr, 1);
@@ -73,6 +114,7 @@ export const SPR = {
     g.restore();
   },
   orc(g, e, t) {
+    if (drawReference(g, e)) return;
     const boss = e.isBoss, w = e.moving ? Math.sin(t * 10) : 0, skin = boss ? '#566a2a' : '#667a35';
     shadow(g, 13, 14);
     g.save(); g.scale(e.face, 1);
@@ -101,6 +143,7 @@ export const SPR = {
     g.restore(); g.restore();
   },
   demon(g, e, t) {
+    if (drawReference(g, e)) return;
     const boss = e.isBoss, hover = Math.sin(t * 4) * 2, flap = Math.sin(t * 9);
     shadow(g, 11, 14);
     g.save(); g.translate(0, -3 + hover); g.scale(e.face, 1);
@@ -123,6 +166,7 @@ export const SPR = {
     g.restore();
   },
   knight(g, e, t) {
+    if (drawReference(g, e)) return;
     const boss = e.isBoss, w = e.moving ? Math.sin(t * 10) : 0;
     shadow(g, 12, 14);
     g.save(); g.scale(e.face, 1);
