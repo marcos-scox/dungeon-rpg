@@ -62,7 +62,8 @@ export const menuMethods = {
     g.setTransform(1, 0, 0, 1, 0, 0);
   },
   // ---------------------------------------------------------------- acampamento
-  showCamp() { this.hideScreens(); this.hideHud(); $('scr-camp').classList.remove('hidden'); this.closeModal(true); },
+  showCamp() { this.hideScreens(); this.hideHud(); $('scr-camp').classList.remove('hidden'); $('camp-mode-modal').classList.add('hidden'); this.closeModal(true); },
+  showDungeonMode() { this.hideScreens(); this.hideHud(); $('scr-dungeons').classList.remove('hidden'); $('camp-mode-modal').classList.add('hidden'); this.closeModal(true); this.renderCamp(); },
   renderCamp() {
     const g = this.g, p = g.player, prog = g.progress; if (!p) return;
     const xpMax = xpForLevel(p.level), xpPct = Math.max(0, Math.min(100, p.xp / xpMax * 100));
@@ -79,18 +80,9 @@ export const menuMethods = {
       this.campAnim = requestAnimationFrame(idle);
     };
     this.campAnim = requestAnimationFrame(idle);
-    $('camp-stage-meta').innerHTML = `<b>${esc(p.name)}</b><span>${esc(p.R.name)} · ${esc(p.C.name)} · Nível ${p.level}</span><div class="hero-gear"><em>Equipamentos</em>${gear}</div>${p.points ? `<small class="hero-points">${p.points} ponto(s) de atributo disponível(is)</small>` : ''}`;
+    const stageMeta = $('camp-stage-meta');
+    if (stageMeta) stageMeta.innerHTML = `<b>${esc(p.name)}</b><span>${esc(p.R.name)} · ${esc(p.C.name)} · Nível ${p.level}</span><div class="hero-gear"><em>Equipamentos</em>${gear}</div>${p.points ? `<small class="hero-points">${p.points} ponto(s) de atributo disponível(is)</small>` : ''}`;
     const list = $('dungeon-list'); list.innerHTML = '';
-    const recommended = DUNGEONS.findIndex((d, i) => i <= prog.unlocked && ((!d.endless && !prog.bosses[i]) || d.endless));
-    const recIndex = recommended < 0 ? Math.min(prog.unlocked, DUNGEONS.length - 1) : recommended;
-    const rec = DUNGEONS[recIndex] || DUNGEONS[0];
-    $('camp-recommendation').innerHTML = `<div class="rec-icon">♜</div><h2>${esc(rec.name)}</h2><p>${esc(rec.desc)}</p><div class="rec-stats"><span><b>PERIGO</b><strong>${rec.danger}${rec.endless ? '+' : '–' + (rec.danger + rec.floors - 1)}</strong></span><span><b>ANDARES</b><strong>${rec.endless ? '∞' : rec.floors}</strong></span><span><b>CHEFE</b><strong>${rec.boss ? esc(BOSSES[rec.boss].name) : 'A cada 5'}</strong></span></div><div class="rec-loot"><b>Recompensas possíveis</b><span>Ouro · XP · itens de inimigos</span></div><button class="btn primary rec-enter">Entrar na masmorra <span>→</span></button>`;
-    const recBtn = $('camp-recommendation').querySelector('.rec-enter');
-    if (recBtn) recBtn.addEventListener('click', () => {
-      if (g.run && g.run.dungeon === recIndex) g.resumeRun();
-      else if (g.run) this.dialog('Nova expedição', `Você tem uma expedição em andamento em ${DUNGEONS[g.run.dungeon].name} (andar ${g.run.floor}). Iniciar outra descartará esse progresso.`, () => g.startRun(recIndex), 'Iniciar');
-      else g.startRun(recIndex);
-    });
     DUNGEONS.forEach((d, i) => {
       const unlocked = i <= prog.unlocked, done = !d.endless && prog.bosses[i];
       const row = document.createElement('div'); row.className = 'dcard' + (unlocked ? '' : ' locked');

@@ -50,6 +50,10 @@ export class UI {
     on('camp-settings', () => this.showSettings());
     on('camp-atlas', () => this.toggleModal('map'));
     on('camp-market', () => this.toggleModal('market'));
+    on('camp-play', () => { $('camp-mode-modal').classList.remove('hidden'); });
+    on('camp-mode-close', () => { $('camp-mode-modal').classList.add('hidden'); });
+    on('mode-dungeons', () => this.showDungeonMode());
+    on('dungeon-back-lobby', () => this.showCamp());
     document.querySelectorAll('.camp-nav-btn').forEach(btn => btn.addEventListener('click', () => {
       document.querySelectorAll('.camp-nav-btn').forEach(other => other.classList.remove('active'));
       btn.classList.add('active');
@@ -96,7 +100,7 @@ export class UI {
     });
     $('hero-name').addEventListener('keydown', e => { if (e.key === 'Enter') $('c-start').click(); });
   }
-  hideScreens() { for (const id of ['scr-menu', 'scr-class', 'scr-chars', 'scr-camp', 'scr-pause', 'scr-death', 'scr-victory']) $(id).classList.add('hidden'); if (this.settingsOpen) this.hideSettings(); }
+  hideScreens() { for (const id of ['scr-menu', 'scr-class', 'scr-chars', 'scr-camp', 'scr-dungeons', 'scr-pause', 'scr-death', 'scr-victory']) $(id).classList.add('hidden'); if (this.settingsOpen) this.hideSettings(); }
   hideHud() { $('hud').classList.add('hidden'); $('touch').classList.add('hidden'); this.bossBar(null); }
   // ---------------------------------------------------------------- mensagens
   toast(msg, type) {

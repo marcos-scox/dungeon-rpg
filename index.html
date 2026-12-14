@@ -146,17 +146,38 @@
           <div class="camp-nav-foot"><button class="camp-nav-btn" id="camp-menu"><span>↩</span><b>Menu principal</b></button></div>
         </nav>
         <section class="camp-stage">
-          <div class="stage-kicker">A chama ainda arde</div><h1>Escolha seu destino</h1><p class="stage-sub">Sua vida e mana são restauradas no acampamento.</p>
+          <div class="stage-kicker">A chama ainda arde</div><h1>Escolha como jogar</h1><p class="stage-sub">Sua vida e mana são restauradas no acampamento.</p>
           <div class="hero-display"><div class="hero-rune"></div><div class="hero-glow"></div><div id="camp-stage-portrait" class="hero-portrait"><canvas width="240" height="280"></canvas></div><div class="hero-shadow"></div><div class="hero-spark spark-a"></div><div class="hero-spark spark-b"></div></div>
           <div id="camp-stage-meta" class="hero-meta"></div>
         </section>
         <aside class="camp-side">
-          <div class="side-eyebrow">Próximo destino</div><div id="camp-recommendation" class="camp-recommendation"></div>
+          <div class="side-eyebrow">Central de partidas</div><div class="camp-play-card"><div class="play-sigil">✦</div><h2>JOGAR</h2><p>Escolha um modo de jogo para iniciar sua próxima expedição.</p><button class="btn primary camp-play-btn" id="camp-play">Escolher modo <span>→</span></button><small>Novos modos serão adicionados ao refúgio em breve.</small></div>
           <section class="panel camp-side-market"><div class="side-title"><span>Mercado de Umbra</span><span class="side-dot"></span></div><div class="mk-sum"><div><div class="muted small">Renovação em</div><div class="mk-clock" id="camp-mk-timer">--:--</div></div><div id="camp-mk-count" class="muted small"></div></div><div id="shop-list"></div><p class="muted small">Venda itens pelo Inventário. O comerciante paga até 25% do preço de compra.</p></section>
         </aside>
       </main>
-      <section class="camp-dungeons panel"><div class="camp-dungeons-head"><div><div class="side-eyebrow">Mapa de Umbra</div><h2>Masmorras disponíveis</h2></div><div class="camp-status"><span class="status-pulse"></span><span>Expedição pronta</span></div></div><div id="dungeon-list"></div></section>
       <footer class="camp-footer"><span>Progresso salvo neste navegador</span><span class="footer-sep">◆</span><span>IndexedDB ativo</span></footer>
+    </div>
+  </div>
+
+  <!-- ================= Seleção de modos ================= -->
+  <div id="camp-mode-modal" class="camp-mode-modal hidden" role="dialog" aria-modal="true" aria-labelledby="camp-mode-title">
+    <div class="mode-dialog">
+      <button class="mode-close" id="camp-mode-close" aria-label="Fechar">×</button>
+      <div class="side-eyebrow">Central de partidas</div><h2 id="camp-mode-title">ESCOLHER MODO</h2><p class="mode-subtitle">Como você deseja enfrentar as sombras?</p>
+      <div class="mode-grid">
+        <button class="mode-card mode-dungeons" id="mode-dungeons"><span class="mode-art">♜</span><span class="mode-card-body"><b>Modo Masmorras</b><small>Exploração, combate, chefes e progressão.</small><em>Disponível agora <span>→</span></em></span></button>
+        <div class="mode-card mode-soon"><span class="mode-art">✧</span><span class="mode-card-body"><b>Sobrevivência</b><small>Resista às ondas e descubra quanto tempo aguenta.</small><em>Em breve</em></span></div>
+        <div class="mode-card mode-soon"><span class="mode-art">⚔</span><span class="mode-card-body"><b>Arena</b><small>Combates rápidos em arenas amaldiçoadas.</small><em>Em breve</em></span></div>
+        <div class="mode-card mode-soon"><span class="mode-art">◈</span><span class="mode-card-body"><b>PvP</b><small>Enfrente outros exilados em batalhas online.</small><em>Em breve</em></span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Modo Masmorras ================= -->
+  <div id="scr-dungeons" class="screen hidden">
+    <div class="dungeon-mode-screen">
+      <header class="dungeon-mode-head"><div><div class="side-eyebrow">Modo selecionado</div><h1>MASMORRAS</h1><p>Explore Umbra, derrote os chefes e avance pelos andares.</p></div><button class="btn sm" id="dungeon-back-lobby">← Voltar ao lobby</button></header>
+      <section class="camp-dungeons panel"><div class="camp-dungeons-head"><div><div class="side-eyebrow">Mapa de Umbra</div><h2>Escolha sua expedição</h2></div><div class="camp-status"><span class="status-pulse"></span><span>Expedição pronta</span></div></div><div id="dungeon-list"></div></section>
     </div>
   </div>
 
