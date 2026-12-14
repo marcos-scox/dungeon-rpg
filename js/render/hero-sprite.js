@@ -58,13 +58,18 @@ function drawSprite(g, entry, o) {
   if (!entry.ready || !image.naturalWidth) return false;
   const fw = image.naturalWidth / COLS;
   const fh = image.naturalHeight;
-  const frame = directionFrame(o.moving ? (o.moveA ?? o.aim) : o.aim);
+  const angle = o.moving ? (o.moveA ?? o.aim) : o.aim;
+  const facingLeft = o.moving && Math.cos(angle) < 0;
+  // Use the right-facing profile as the canonical side pose and mirror it
+  // for left movement. This avoids relying on an inconsistent side crop.
+  const frame = facingLeft ? 3 : directionFrame(angle);
   const scale = o.big ? 1.08 : 1;
   const dh = 48 * scale;
   const dw = dh * (fw / fh);
   g.save();
   g.imageSmoothingEnabled = false;
   g.translate(0, 3);
+  if (facingLeft) g.scale(-1, 1);
   g.drawImage(image, frame * fw, 0, fw, fh, -dw / 2, -dh + 9, dw, dh);
   g.restore();
   return true;
