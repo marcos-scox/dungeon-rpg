@@ -58,7 +58,7 @@ function drawSprite(g, entry, o) {
   if (!entry.ready || !image.naturalWidth) return false;
   const fw = image.naturalWidth / COLS;
   const fh = image.naturalHeight;
-  const frame = directionFrame(o.aim);
+  const frame = directionFrame(o.moving ? (o.moveA ?? o.aim) : o.aim);
   const scale = o.big ? 1.08 : 1;
   const dh = 48 * scale;
   const dw = dh * (fw / fh);

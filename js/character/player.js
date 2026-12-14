@@ -176,7 +176,7 @@ export class Player {
     if (this.buffs.nordic > 0) { const p = 0.55 + Math.sin(this.anim * 10) * 0.25; const gr = g.createRadialGradient(0, -4, 4, 0, -4, 28); gr.addColorStop(0, `rgba(255,90,40,${0.4 * p})`); gr.addColorStop(1, 'rgba(120,160,255,0)'); g.fillStyle = gr; circ(g, 0, -4, 28); }
     if (this.buffs.regen > 0) { g.strokeStyle = `rgba(110,255,120,${0.35 + Math.sin(this.anim * 6) * 0.15})`; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 10, 15, 6, 0, 0, TAU); g.stroke(); }
     setFlash(this.hurtT > 0.1);
-    drawHero(g, this.cls, { t: this.anim, moving: this.moving, aim: this.aim, swing: this.swingT > 0 ? 1 - this.swingT / this.swingMax : -1, dir: this.swingDir, big: this.swingBig, skill: this.skillAnim > 0, hurt: this.hurtT > 0.1, race: this.race });
+    drawHero(g, this.cls, { t: this.anim, moving: this.moving, aim: this.aim, moveA: this.moveA, swing: this.swingT > 0 ? 1 - this.swingT / this.swingMax : -1, dir: this.swingDir, big: this.swingBig, skill: this.skillAnim > 0, hurt: this.hurtT > 0.1, race: this.race });
     setFlash(false);
     if (this.buffs.stoneskin > 0) { g.fillStyle = 'rgba(140,130,115,.32)'; ell(g, 0, -4, 13, 17); g.strokeStyle = 'rgba(200,190,170,.55)'; g.lineWidth = 1.2; ln(g, -6, -14, -2, -6); ln(g, -2, -6, -5, 2); ln(g, 5, -10, 3, -2); }
     if (this.buffs.bulwark > 0) { g.strokeStyle = `rgba(255,211,106,${0.55 + Math.sin(this.anim * 9) * 0.2})`; g.lineWidth = 2.5; g.beginPath(); g.arc(0, -4, 19, 0, TAU); g.stroke(); }
