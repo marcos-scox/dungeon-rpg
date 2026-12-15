@@ -18,6 +18,14 @@ export function survivalScore(run) {
   return Math.max(0, Math.floor(run.activeElapsed || 0) + (run.kills || 0) * 25 + Math.max(0, (run.wave || 0) - 1) * 100);
 }
 
+export function survivalDanger(heroLevel, realmDanger, wave) {
+  const level = Math.max(1, Number(heroLevel) || 1);
+  return SURVIVAL_CONFIG.dangerBase
+    + Math.max(0, level - 1) * SURVIVAL_CONFIG.dangerPerHeroLevel
+    + Math.max(0, Number(realmDanger) || 0) * SURVIVAL_CONFIG.dangerPerRealm
+    + Math.max(0, (Number(wave) || 1) - 1) * SURVIVAL_CONFIG.dangerPerWave;
+}
+
 // Usa a mesma matriz de BFS do movimento dos inimigos; tiles atrás de rios/obstáculos
 // recebem -1 e nunca entram na lista, ainda que estejam geometricamente próximos.
 export function collectSurvivalSpawnCandidates(world, px, py) {
@@ -77,13 +85,14 @@ export const survivalMethods = {
     const candidates = collectSurvivalSpawnCandidates(world, player.x, player.y);
     if (!candidates.length) return false;
     const alive = this.enemies.filter(enemy => !enemy.dead);
-    const waveThreat = Math.floor(Math.max(0, run.wave - 1) / 4);
     for (let i = 0; i < Math.min(80, candidates.length); i++) {
       const candidate = candidates.splice(Math.floor(Math.random() * candidates.length), 1)[0];
       if (alive.some(enemy => dist(enemy.x, enemy.y, candidate.x, candidate.y) < TS * 2.3)) continue;
       const realm = world.realm(candidate.tx, candidate.ty);
-      const danger = Math.max(1, Math.min(5, realm.danger + 1 + waveThreat));
-      const pool = ENEMIES_BY_THREAT[danger];
+      const danger = survivalDanger(player.level, realm.danger, run.wave);
+      // A faixa escolhe um arquétipo disponível; o perigo passado ao inimigo não tem teto.
+      const tier = Math.max(1, Math.min(5, Math.ceil(danger)));
+      const pool = ENEMIES_BY_THREAT[tier];
       const type = pool[Math.floor(Math.random() * pool.length)];
       const eliteChance = Math.min(0.25, 0.03 + Math.max(0, run.wave - 1) * 0.02);
       const enemy = new Enemy(this, type, candidate.x, candidate.y, danger, Math.random() < eliteChance);

@@ -6,6 +6,7 @@ export const SURVIVAL_CONFIG = {
   chunkSize: 16,
   flowWindow: 72,
   visionTiles: 18,
+  minimapViewTiles: 56,
   prepSeconds: 30,
   waveSeconds: 45,
   spawnMinPath: 12,
@@ -13,6 +14,10 @@ export const SURVIVAL_CONFIG = {
   spawnInterval: 2.5,
   minSpawnInterval: 0.9,
   maxEnemies: 50,
+  dangerBase: 1,
+  dangerPerHeroLevel: 0.55,
+  dangerPerRealm: 1.25,
+  dangerPerWave: 0.35,
 };
 
 export const REALMS = {

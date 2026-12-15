@@ -10,7 +10,8 @@ export class OpenWorld {
     const map = generateWorld(seed); Object.assign(this, map);
     this.isOpenWorld = true; this.seed = seed >>> 0; this.chunkSize = SURVIVAL_CONFIG.chunkSize; this.theme = { dark: '0,0,0', light: '218,190,155' };
     this.tiles = this.terrain; this.locked = new Uint8Array(this.W * this.H); this.explored = new Uint8Array(this.W * this.H);
-    this.visible = new Uint32Array(this.W * this.H); this.stamp = 1; this.flow = new Int16Array(this.W * this.H).fill(-1); this.queue = new Int32Array(SURVIVAL_CONFIG.flowWindow ** 2);
+    this.visible = new Uint32Array(this.W * this.H); this.stamp = 1; this.flow = new Int16Array(this.W * this.H).fill(-1); this.queue = new Int32Array((SURVIVAL_CONFIG.flowWindow + 1) ** 2);
+    this.exploredTiles = [];
     this.doors = []; this.chests = []; this.torches = []; this.spawns = []; this.secrets = []; this.stairs = null; this.portal = null; this.rooms = [];
     this.minimapDirty = true; this.rev = 0; this.chunkCache = new Map(); this.chunkCacheLimit = 96; this.startRoom = null; this.prerender();
   }
@@ -25,11 +26,11 @@ export class OpenWorld {
   computeFOV(px, py) {
     const tx = Math.floor(px / TS), ty = Math.floor(py / TS);
     this.stamp++; if (this.stamp === 0xffffffff) { this.visible.fill(0); this.stamp = 1; }
-    const r = SURVIVAL_CONFIG.visionTiles;
+    const r = SURVIVAL_CONFIG.visionTiles, exploredBefore = this.exploredTiles.length;
     for (let y = Math.max(0, ty - r); y <= Math.min(this.H - 1, ty + r); y++) for (let x = Math.max(0, tx - r); x <= Math.min(this.W - 1, tx + r); x++) {
-      if (Math.hypot(x - tx, y - ty) <= r) { const i = this.idx(x, y); this.visible[i] = this.stamp; this.explored[i] = 1; }
+      if (Math.hypot(x - tx, y - ty) <= r) { const i = this.idx(x, y); this.visible[i] = this.stamp; if (!this.explored[i]) { this.explored[i] = 1; this.exploredTiles.push(i); } }
     }
-    this.minimapDirty = true;
+    if (this.exploredTiles.length !== exploredBefore) this.minimapDirty = true;
   }
   computeFlow(sx, sy) {
     this.flow.fill(-1); const r = Math.floor(SURVIVAL_CONFIG.flowWindow / 2); const x0 = Math.max(0, sx - r), y0 = Math.max(0, sy - r), x1 = Math.min(this.W - 1, sx + r), y1 = Math.min(this.H - 1, sy + r);
