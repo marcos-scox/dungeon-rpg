@@ -9,8 +9,11 @@ const TILE_REALM = { crossroads: 0, air: 1, water: 2, earth: 3, fire: 4 };
 const SECTOR_REALM = ['earth', 'fire', 'water', 'air'];
 const TAU = Math.PI * 2;
 const AIR_ISLANDS = [
-  [192, 61, 28, 19], [159, 78, 12, 10], [222, 77, 13, 11], [174, 112, 16, 12],
-  [214, 117, 15, 12], [192, 143, 17, 11], [151, 43, 12, 10], [232, 43, 11, 9], [196, 91, 8, 7],
+  [192, 61, 36, 24], [159, 78, 14, 11], [222, 77, 15, 12], [174, 112, 18, 14],
+  [214, 117, 18, 14], [192, 143, 19, 13], [151, 43, 13, 10], [232, 43, 13, 10], [196, 91, 10, 8],
+  [121, 62, 13, 9], [263, 62, 13, 9], [124, 103, 14, 10], [260, 103, 14, 10], [144, 127, 14, 10],
+  [154, 151, 13, 8], [48, 16, 14, 10], [80, 16, 14, 10], [112, 16, 14, 10], [272, 16, 14, 10],
+  [304, 16, 14, 10], [336, 16, 14, 10], [64, 40, 14, 10], [96, 40, 14, 10], [288, 40, 14, 10], [320, 40, 14, 10],
 ];
 const hash = (x, y) => { let h = Math.imul(x ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(y ^ 0xc2b2ae35, 0x27d4eb2f); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 const angleDistance = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
@@ -72,6 +75,60 @@ function curve(start, end, bend, samples = 30) {
   return points;
 }
 
+function connectedWalkable(terrain, propBlocks, W, H, sx, sy) {
+  const seen = new Uint8Array(W * H), queue = new Int32Array(W * H);
+  const walkable = (x, y) => x >= 0 && y >= 0 && x < W && y < H && terrain[y * W + x] !== WORLD_TILE.VOID && terrain[y * W + x] !== WORLD_TILE.WATER && !propBlocks[y * W + x];
+  const start = sy * W + sx;
+  if (!walkable(sx, sy)) return { seen, queue, count: 0 };
+  let head = 0, tail = 0; seen[start] = 1; queue[tail++] = start;
+  const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  while (head < tail) {
+    const index = queue[head++], x = index % W, y = Math.floor(index / W);
+    for (const [dx, dy] of dirs) {
+      const nx = x + dx, ny = y + dy;
+      if (!walkable(nx, ny) || (dx && dy && (!walkable(x + dx, y) || !walkable(x, y + dy)))) continue;
+      const next = ny * W + nx;
+      if (!seen[next]) { seen[next] = 1; queue[tail++] = next; }
+    }
+  }
+  return { seen, queue, count: tail };
+}
+
+function connectWalkableAreas(terrain, regions, propBlocks, W, H, sx, sy) {
+  const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  let repairs = 0;
+  for (let guard = 0; guard < W * H; guard++) {
+    const connected = connectedWalkable(terrain, propBlocks, W, H, sx, sy);
+    let start = -1;
+    for (let i = 0; i < W * H; i++) {
+      const tile = terrain[i];
+      if (tile !== WORLD_TILE.VOID && tile !== WORLD_TILE.WATER && !propBlocks[i] && !connected.seen[i]) { start = i; break; }
+    }
+    if (start < 0) break;
+    const previous = new Int32Array(W * H).fill(-1), queue = new Int32Array(W * H);
+    let head = 0, tail = 0, target = -1; queue[tail++] = start; previous[start] = start;
+    while (head < tail && target < 0) {
+      const index = queue[head++], x = index % W, y = Math.floor(index / W);
+      if (index !== start && connected.seen[index]) { target = index; break; }
+      for (const [dx, dy] of dirs) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 3 || ny < 3 || nx >= W - 3 || ny >= H - 3) continue;
+        const next = ny * W + nx;
+        if (propBlocks[next] || previous[next] !== -1) continue;
+        previous[next] = index; queue[tail++] = next;
+      }
+    }
+    if (target < 0) break;
+    for (let index = target; index !== start; index = previous[index]) {
+      const tile = terrain[index], realm = regions[index];
+      if (tile === WORLD_TILE.VOID || tile === WORLD_TILE.WATER || tile === WORLD_TILE.LAVA || realm === TILE_REALM.air) terrain[index] = WORLD_TILE.BRIDGE;
+      else if (tile !== WORLD_TILE.CRATER_RIM) terrain[index] = WORLD_TILE.ROAD;
+    }
+    repairs++;
+  }
+  return repairs;
+}
+
 export function generateWorld(seed = WORLD_SEED) {
   const W = SURVIVAL_CONFIG.width, H = SURVIVAL_CONFIG.height, N = W * H, cx = W >> 1, cy = H >> 1;
   const terrain = new Uint8Array(N), regions = new Uint8Array(N), transitions = new Uint8Array(N), rng = new RNG(seed >>> 0);
@@ -125,6 +182,22 @@ export function generateWorld(seed = WORLD_SEED) {
     const p = paths[i]; markPath(terrain, W, H, curve(p.a, p.b, p.bend), p.r, realmAt, i > 3);
   }
 
+  // Pontes de luz em árvore conectam cada ilha ao arquipélago já alcançável.
+  const connectedAir = [];
+  for (const [x, y] of AIR_ISLANDS) {
+    let nearest = null, best = Infinity;
+    for (const point of connectedAir) {
+      const d = Math.hypot(point[0] - x, point[1] - y);
+      if (d < best) { best = d; nearest = point; }
+    }
+    if (nearest) {
+      const dx = x - nearest[0], dy = y - nearest[1], length = Math.max(1, Math.hypot(dx, dy));
+      const bend = [-dy / length * 4, dx / length * 4];
+      markPath(terrain, W, H, curve(nearest, [x, y], bend, Math.ceil(length / 3)), 1, realmAt);
+    }
+    connectedAir.push([x, y]);
+  }
+
   // Travessias rasas adicionais cruzam os rios de Maréluz sem criar becos sem saída.
   for (const p of [
     { a: [24, 158], b: [140, 158], bend: [0, 3] },
@@ -158,15 +231,24 @@ export function generateWorld(seed = WORLD_SEED) {
       if (tx < 3 || ty < 3 || tx >= W - 3 || ty >= H - 3 || realmAt(tx, ty) !== 'fire' || terrain[ty * W + tx] === WORLD_TILE.ROAD || terrain[ty * W + tx] === WORLD_TILE.BRIDGE) valid = false;
     }
     if (!valid) continue;
-    for (let oy = -radius; oy <= radius; oy++) for (let ox = -radius; ox <= radius; ox++) {
-      const d = Math.hypot(ox, oy), i = (y + oy) * W + x + ox;
-      if (d < radius - 0.7) terrain[i] = WORLD_TILE.LAVA;
-      else if (d < radius + 0.2) terrain[i] = WORLD_TILE.CRATER_RIM;
+    for (let oy = -radius - 1; oy <= radius + 1; oy++) for (let ox = -radius - 1; ox <= radius + 1; ox++) {
+      const d = Math.hypot(ox, oy), angle = Math.atan2(oy, ox), i = (y + oy) * W + x + ox;
+      const edge = radius + (hash(x + ox * 7, y + oy * 11) - 0.5) * 0.9 + Math.sin(angle * 5 + x * 0.17) * 0.24;
+      if (d < edge - 0.85) terrain[i] = WORLD_TILE.LAVA;
+      else if (d < edge + 0.45) terrain[i] = WORLD_TILE.CRATER_RIM;
     }
     craters.push({ x, y, r: radius });
   }
 
-  const props = [], propBlocks = new Uint8Array(N), lowPropsByChunk = new Map(), highProps = [];
+  const props = [], propBlocks = new Uint8Array(N), lowPropsByChunk = new Map(), propsByChunk = new Map(), highProps = [], highPropsByChunk = new Map();
+  const indexByChunk = (index, p) => {
+    const size = SURVIVAL_CONFIG.chunkSize;
+    for (let cy = Math.floor(p.ty / size); cy <= Math.floor((p.ty + p.h - 1) / size); cy++) for (let cx = Math.floor(p.tx / size); cx <= Math.floor((p.tx + p.w - 1) / size); cx++) {
+      const key = cx + ',' + cy;
+      if (!index.has(key)) index.set(key, []);
+      index.get(key).push(p);
+    }
+  };
   const addProp = (type, tx, ty, w = 1, h = 1, options = {}) => {
     if (tx < 4 || ty < 4 || tx + w >= W - 3 || ty + h >= H - 3) return null;
     const realm = realmAt(tx + Math.floor(w / 2), ty + h - 1);
@@ -181,16 +263,10 @@ export function generateWorld(seed = WORLD_SEED) {
     }
     const p = { type, tx, ty, w, h, realm, x: tx * 32, y: ty * 32, width: w * 32, height: h * 32,
       sortY: (ty + h) * 32, solid: !!options.solid, low: !!options.low, seed: Math.floor(rng.next() * 0x7fffffff), variant: options.variant || 0 };
-    props.push(p);
+    props.push(p); indexByChunk(propsByChunk, p);
     if (p.solid) for (let oy = 0; oy < h; oy++) for (let ox = 0; ox < w; ox++) propBlocks[(ty + oy) * W + tx + ox] = 1;
-    if (p.low) {
-      const size = SURVIVAL_CONFIG.chunkSize;
-      for (let cy = Math.floor(ty / size); cy <= Math.floor((ty + h - 1) / size); cy++) for (let cx = Math.floor(tx / size); cx <= Math.floor((tx + w - 1) / size); cx++) {
-        const key = cx + ',' + cy;
-        if (!lowPropsByChunk.has(key)) lowPropsByChunk.set(key, []);
-        lowPropsByChunk.get(key).push(p);
-      }
-    } else highProps.push(p);
+    if (p.low) indexByChunk(lowPropsByChunk, p);
+    else { highProps.push(p); indexByChunk(highPropsByChunk, p); }
     return p;
   };
 
@@ -209,24 +285,49 @@ export function generateWorld(seed = WORLD_SEED) {
     if (addProp('statue', x, y, 2, 3, { realm: 'water', solid: true })) statues++;
   }
 
-  // Ruínas em dois pátios com corredores e vãos de entrada; os muros têm colisão própria.
+  // Quatorze ruínas variadas, com pátios abertos, corredores internos e portões utilizáveis.
   const wall = (x, y) => addProp('ruin-wall', x, y, 1, 1, { realm: 'earth', solid: true });
-  for (let x = 284; x <= 324; x++) { if (x < 299 || x > 303) wall(x, 144); if (x < 310 || x > 314) wall(x, 170); }
-  for (let y = 145; y < 170; y++) { if (y < 154 || y > 157) wall(284, y); if (y < 162 || y > 165) wall(324, y); }
-  for (let x = 288; x <= 320; x++) if (x < 300 || x > 304) wall(x, 205);
-  for (let y = 180; y < 205; y++) if (y < 190 || y > 194) wall(288, y);
-  for (const [x, y] of [[290, 148], [317, 148], [289, 166], [319, 166], [294, 183], [311, 183], [314, 198]]) addProp('broken-column', x, y, 1, 2, { realm: 'earth', solid: true });
-  for (const [x, y] of [[297, 157], [309, 157], [300, 190], [304, 190]]) addProp('stair', x, y, 3, 2, { realm: 'earth' });
-  for (const [x, y] of [[305, 151], [315, 185], [293, 197]]) addProp('broken-statue', x, y, 2, 2, { realm: 'earth', solid: true });
-  for (let i = 0; i < 28; i++) {
-    const x = rng.int(278, 338), y = rng.int(137, 213);
-    if (realmAt(x, y) === 'earth' && terrain[y * W + x] !== WORLD_TILE.ROAD) addProp('rubble', x, y, 1, 1, { realm: 'earth', low: true });
+  const ruinSites = [
+    [295, 104, 18, 12], [330, 112, 16, 11], [357, 130, 18, 12], [279, 151, 16, 12],
+    [309, 153, 20, 13], [344, 165, 18, 12], [365, 184, 17, 12], [280, 198, 17, 12],
+    [315, 205, 21, 14], [349, 216, 17, 12], [365, 232, 16, 11], [295, 245, 18, 12],
+    [330, 252, 17, 12], [357, 266, 18, 12],
+  ];
+  let ruinCount = 0;
+  for (let ri = 0; ri < ruinSites.length; ri++) {
+    const [cx0, cy0, rw, rh] = ruinSites[ri], x0 = cx0 - Math.floor(rw / 2), x1 = x0 + rw - 1;
+    const y0 = cy0 - Math.floor(rh / 2), y1 = y0 + rh - 1, gx = x0 + 2 + (ri * 3) % Math.max(2, rw - 5);
+    const gy = y0 + 2 + (ri * 5) % Math.max(2, rh - 5), gx2 = x0 + 2 + (ri * 7) % Math.max(2, rw - 5);
+    let walls = 0;
+    for (let x = x0; x <= x1; x++) {
+      if (x < gx || x > gx + 1) walls += wall(x, y0) ? 1 : 0;
+      if (x < gx2 || x > gx2 + 1) walls += wall(x, y1) ? 1 : 0;
+    }
+    for (let y = y0 + 1; y < y1; y++) {
+      if (y < gy || y > gy + 1) walls += wall(x0, y) ? 1 : 0;
+      if (y < gy + 1 || y > gy + 2) walls += wall(x1, y) ? 1 : 0;
+    }
+    if (ri % 4 === 0) {
+      for (let y = y0 + 2; y < y1 - 1; y++) if (y < cy0 || y > cy0 + 1) walls += wall(cx0, y) ? 1 : 0;
+    } else if (ri % 4 === 1) {
+      for (let x = x0 + 2; x < x1 - 1; x++) if (x < cx0 || x > cx0 + 1) walls += wall(x, cy0) ? 1 : 0;
+    } else if (ri % 4 === 2) {
+      const ix0 = cx0 - Math.floor(rw * 0.22), ix1 = cx0 + Math.floor(rw * 0.22), iy0 = cy0 - Math.floor(rh * 0.22), iy1 = cy0 + Math.floor(rh * 0.22);
+      for (let x = ix0; x <= ix1; x++) if (x < cx0 - 1 || x > cx0 + 1) { walls += wall(x, iy0) ? 1 : 0; walls += wall(x, iy1) ? 1 : 0; }
+      for (let y = iy0 + 1; y < iy1; y++) if (y < cy0 - 1 || y > cy0 + 1) { walls += wall(ix0, y) ? 1 : 0; walls += wall(ix1, y) ? 1 : 0; }
+    }
+    addProp('stair', gx - 1, y0 - 2, 2, 2, { realm: 'earth' });
+    if (walls >= 8) ruinCount++;
   }
+  const statueFragments = [
+    ['fallen-statue-head', 292, 123, 2, 2], ['armless-statue-torso', 329, 181, 2, 3], ['pedestal-foot', 300, 230, 2, 3],
+  ];
+  for (const [type, x, y, w, h] of statueFragments) addProp(type, x, y, w, h, { realm: 'earth', solid: true });
 
   // Florestas de Maréluz e Ignara, rochedos e cristais que também funcionam como barreiras.
   const scatter = (realm, count, kinds) => {
     let placed = 0;
-    for (let attempt = 0; attempt < count * 9 && placed < count; attempt++) {
+    for (let attempt = 0; attempt < count * 60 && placed < count; attempt++) {
       const x = rng.int(8, W - 9), y = rng.int(8, H - 9);
       if (realmAt(x, y) !== realm) continue;
       const tile = terrain[y * W + x];
@@ -241,14 +342,18 @@ export function generateWorld(seed = WORLD_SEED) {
   scatter('air', 78, [['crystal', 1, 2, false, true], ['energy-pillar', 1, 3, false, true], ['wind-flower', 1, 1, true, false], ['cloud', 2, 1, true, false]]);
   scatter('crossroads', 44, [['flower', 1, 1, true, false], ['rock', 1, 1, true, false], ['lamp-stone', 1, 2, false, true]]);
 
-  // Pontes adicionais entre ilhas e nuvens sobre o vazio, fora das faixas de passagem.
-  for (const [a, b, bend] of [
-    [[192, 67], [159, 78], [-2, -2]], [[194, 69], [222, 77], [2, -2]], [[190, 92], [174, 112], [-2, 1]],
-    [[195, 94], [214, 117], [2, 1]], [[192, 112], [192, 143], [0, 1]],
-  ]) markPath(terrain, W, H, curve(a, b, bend, 12), 1, realmAt);
-  for (let i = 0; i < 42; i++) {
-    const x = rng.int(138, 246), y = rng.int(28, 150);
-    if (realmAt(x, y) === 'air' && terrain[y * W + x] === WORLD_TILE.VOID) addProp('cloud', x, y, rng.int(1, 2), 1, { realm: 'air', low: true, overVoid: true });
+  // Detalhes baixos cobrem o chão sem bloquear movimento nem colisão.
+  const groundDetails = [['tuft', 1, 1, true, false], ['pebble', 1, 1, true, false], ['leaves', 1, 1, true, false], ['crack', 1, 1, true, false]];
+  scatter('crossroads', 110, groundDetails);
+  scatter('air', 420, [['pebble', 1, 1, true, false], ['tuft', 1, 1, true, false], ['rune', 1, 1, true, false], ['leaves', 1, 1, true, false]]);
+  scatter('water', 500, groundDetails);
+  scatter('earth', 460, groundDetails);
+  scatter('fire', 520, [['ash', 1, 1, true, false], ['crack', 1, 1, true, false], ['pebble', 1, 1, true, false], ['rubble', 1, 1, true, false]]);
+  let cloudCount = 0;
+  for (let attempt = 0; attempt < 9000 && cloudCount < 460; attempt++) {
+    const x = rng.int(4, W - 7), y = rng.int(4, H - 5);
+    if (realmAt(x, y) !== 'air' || terrain[y * W + x] !== WORLD_TILE.VOID) continue;
+    if (addProp('cloud', x, y, 2, 1, { realm: 'air', low: true, overVoid: true })) cloudCount++;
   }
 
   // Detalhes aquáticos baixos: vitórias-régias nos lagos e flores nas clareiras.
@@ -261,8 +366,11 @@ export function generateWorld(seed = WORLD_SEED) {
     if (realmAt(x, y) === 'water' && terrain[y * W + x] === WORLD_TILE.GROUND && hash(x + i, y - i) > 0.72) addProp('flower', x, y, 1, 1, { realm: 'water', low: true });
   }
 
+  const connectivityRepairs = connectWalkableAreas(terrain, regions, propBlocks, W, H, cx, cy);
+
   return {
-    W, H, terrain, regions, transitions, props, propBlocks, lowPropsByChunk, highProps, craters,
-    seed: seed >>> 0, start: { x: (cx + 0.5) * 32, y: (cy + 0.5) * 32 }, statueCount: statues,
+    W, H, terrain, regions, transitions, props, propBlocks, lowPropsByChunk, propsByChunk, highProps, highPropsByChunk, craters,
+    seed: seed >>> 0, start: { x: (cx + 0.5) * 32, y: (cy + 0.5) * 32 }, statueCount: statues, ruinCount, connectivityRepairs,
+    statueFragmentCount: props.filter(p => ['fallen-statue-head', 'armless-statue-torso', 'pedestal-foot'].includes(p.type)).length,
   };
 }
