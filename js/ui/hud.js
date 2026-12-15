@@ -72,6 +72,7 @@ export const hudMethods = {
     set('lvl', E['hud-level'], 'text', String(p.level));
     set('gold', E['hud-gold'], 'text', fmt(p.gold));
     set('bag', E['hud-bag'], 'text', `Mochila ${p.bag.items.length}/${p.bag.size}`);
+    if (g.mode === 'survival' && g.dungeon && g.dungeon.isOpenWorld) set('loc', $('loc-name'), 'text', g.dungeon.realm(Math.floor(p.x / 32), Math.floor(p.y / 32)).name);
     tog('bagfull', E['hud-bag'], 'full', p.bag.items.length >= p.bag.size);
     tog('pts', E['hud-points'], 'hidden', !(p.points > 0));
     let buffs = '';

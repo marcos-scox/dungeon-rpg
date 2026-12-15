@@ -60,7 +60,8 @@ export const sessionMethods = {
   },
   startSurvival() {
     if (!this.player || this.transitioning) return false;
-    this.run = null; this.floorState = null; this.mode = 'survival'; this.danger = 0;
+    // A Sobrevivência é uma atividade paralela: preserve a expedição pausada para retomá-la depois.
+    this.mode = 'survival'; this.danger = 0;
     this.dungeon = new OpenWorld(); this.def = { name: 'Encruzilhada dos Exilados', endless: true, floors: 0 };
     this.player.dead = false; this.player.hp = this.player.maxHp; this.player.mp = this.player.maxMp;
     this.player.x = this.dungeon.start.x; this.player.y = this.dungeon.start.y; this.player.aim = 0;
