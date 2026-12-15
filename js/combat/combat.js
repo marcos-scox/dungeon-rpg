@@ -63,6 +63,7 @@ export const combatMethods = {
     this.sound.play(e.isBoss ? 'bossDie' : 'enemyDie');
     if (e.isBoss) { this.onBossDefeated(e); return; }
     if (!e.noLoot) this.dropLoot(e.x, e.y, { danger: e.danger, realmDanger: survivalRealmDanger, kind: e.elite ? 'elite' : 'enemy', def: e.def });
+    if (e.isGuardian) this.defeatSurvivalGuardian(e);
     if (!this.enemies.some(o => !o.dead && o.alerted)) this.save('combat');   // fim do combate
   },
   wakeBoss(b) { if (b.awake) return; b.awake = true; this.sound.play('boss'); this.shake(8); this.ui.bossBar(b); this.toast(b.name + ' desperta!', 'boss'); },

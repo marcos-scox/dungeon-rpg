@@ -69,7 +69,8 @@ export const sessionMethods = {
     this.player.dead = false; this.player.hp = this.player.maxHp; this.player.mp = this.player.maxMp;
     this.player.x = this.dungeon.start.x; this.player.y = this.dungeon.start.y; this.player.aim = 0;
     const startTx = Math.floor(this.player.x / TS), startTy = Math.floor(this.player.y / TS);
-    this.survivalRun = { elapsed: 0, activeElapsed: 0, phase: 'preparation', prepRemaining: SURVIVAL_CONFIG.prepSeconds, wave: 0, waveCount: 0, waveSpawned: 0, phaseRemaining: 0, intermissionRemaining: 0, kills: 0, killScore: 0, score: 0, spawnTimer: 0, spawned: 0, ended: false, currentRealmId: this.dungeon.realmAt(startTx, startTy) };
+    this.survivalRun = { elapsed: 0, activeElapsed: 0, phase: 'preparation', prepRemaining: SURVIVAL_CONFIG.prepSeconds, wave: 0, waveCount: 0, waveSpawned: 0, phaseRemaining: 0, intermissionRemaining: 0, kills: 0, killScore: 0, score: 0, spawnTimer: 0, spawned: 0, ended: false, currentRealmId: this.dungeon.realmAt(startTx, startTy), guardiansDefeated: {}, sanctuaries: {} };
+    this.survivalGuardian = null; this.realmTransition = null;
     this.lastSurvival = null; this.deathT = 0; this.killedBy = null;
     this.ptx = -1; this.pty = -1; this.fovDirty = true;
     this.state = 'play'; this.paused = false; this.modal = null;

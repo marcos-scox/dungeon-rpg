@@ -227,6 +227,15 @@ function drawTallProp(g, p, t) {
   const shadow = () => { g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(w * 0.52, h - 4, w * 0.48, Math.max(4, w * 0.13), 0, 0, Math.PI * 2); g.fill(); };
   shadow();
   switch (p.type) {
+    case 'sanctuary': {
+      const colors = { crossroads: '#f0d49a', air: '#a8f2ff', water: '#74ead5', earth: '#e3be77', fire: '#ff9a53' };
+      const color = colors[p.realm] || '#f0d49a', pulse = .65 + Math.sin(t * 2.4 + p.seed * .001) * .18, cx = w / 2;
+      g.fillStyle = 'rgba(0,0,0,.24)'; g.beginPath(); g.ellipse(cx, h - 4, w * .48, 7, 0, 0, Math.PI * 2); g.fill();
+      g.globalCompositeOperation = 'lighter'; g.fillStyle = color; g.globalAlpha = .13 * pulse; g.beginPath(); g.ellipse(cx, h * .47, w * .58, h * .44, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+      g.fillStyle = '#37343a'; g.fillRect(w * .16, h * .74, w * .68, h * .18); g.fillStyle = '#777064'; g.fillRect(w * .23, h * .67, w * .54, h * .09);
+      g.fillStyle = '#494b4d'; path(g, [[cx - 8, h * .68], [cx - 6, h * .22], [cx, h * .1], [cx + 6, h * .22], [cx + 8, h * .68]]); g.fill();
+      g.strokeStyle = color; g.globalAlpha = pulse; g.lineWidth = 2; g.beginPath(); g.arc(cx, h * .34, 8, .2, Math.PI * 1.8); g.moveTo(cx, h * .19); g.lineTo(cx, h * .58); g.moveTo(cx - 6, h * .39); g.lineTo(cx + 6, h * .39); g.stroke(); g.globalAlpha = 1; break;
+    }
     case 'statue': {
       const cx = w * 0.5;
       g.fillStyle = '#494d47'; g.fillRect(w * 0.15, h * 0.78, w * 0.7, h * 0.17); g.fillStyle = '#777e6d'; g.fillRect(w * 0.23, h * 0.73, w * 0.54, h * 0.09);
@@ -303,7 +312,9 @@ function drawWorldLighting(g, game, cx, cy) {
   const realm = REALMS[id], alpha = lightAlpha[id] || 0.08, radius = Math.max(game.viewW, game.viewH) * .78;
   const gr = g.createRadialGradient(p.x, p.y, 30, p.x, p.y, radius);
   gr.addColorStop(0, `rgba(${realm.light},${alpha * 1.5})`); gr.addColorStop(.58, `rgba(${realm.light},${alpha})`); gr.addColorStop(1, `rgba(${realm.light},0)`);
-  g.save(); g.globalCompositeOperation = 'screen'; g.fillStyle = gr; g.fillRect(cx, cy, game.viewW, game.viewH); g.restore();
+  g.save(); g.globalCompositeOperation = 'screen';
+  g.fillStyle = `rgba(${realm.light},${alpha * .42})`; g.fillRect(cx, cy, game.viewW, game.viewH);
+  g.fillStyle = gr; g.fillRect(cx, cy, game.viewW, game.viewH); g.restore();
 }
 
 function drawWorldAnimations(g, D, game, left, top, right, bottom) {

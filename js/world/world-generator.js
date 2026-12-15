@@ -1,5 +1,5 @@
 import { RNG } from '../core/utils.js';
-import { SURVIVAL_CONFIG, WORLD_SEED } from './world-data.js';
+import { REALM_ORDER, SANCTUARY_TILES, SURVIVAL_CONFIG, WORLD_SEED } from './world-data.js';
 
 export const WORLD_TILE = {
   VOID: 0, GROUND: 1, ROAD: 2, WATER: 3, BRIDGE: 4, LAVA: 5, RUIN: 6, ISLAND: 7, FORD: 8, BASALT: 9, CRATER_RIM: 10, PLAZA: 11,
@@ -257,7 +257,7 @@ export function generateWorld(seed = WORLD_SEED) {
       const x = tx + ox, y = ty + oy, i = y * W + x, tile = terrain[i];
       if (realmAt(x, y) !== realm) return null;
       if (options.low && ((tile === WORLD_TILE.VOID && !options.overVoid) || (tile === WORLD_TILE.WATER && !options.overWater))) return null;
-      if (tile === WORLD_TILE.ROAD || tile === WORLD_TILE.BRIDGE || tile === WORLD_TILE.FORD) return null;
+      if (!options.allowPath && (tile === WORLD_TILE.ROAD || tile === WORLD_TILE.BRIDGE || tile === WORLD_TILE.FORD || tile === WORLD_TILE.PLAZA)) return null;
       if (options.solid && (tile === WORLD_TILE.VOID || tile === WORLD_TILE.WATER || propBlocks[i])) return null;
       if (!options.low && propBlocks[i]) return null;
     }
@@ -269,6 +269,11 @@ export function generateWorld(seed = WORLD_SEED) {
     else { highProps.push(p); indexByChunk(highPropsByChunk, p); }
     return p;
   };
+
+  for (const realm of REALM_ORDER) {
+    const site = SANCTUARY_TILES[realm];
+    addProp('sanctuary', site.x - 1, site.y - 2, 2, 3, { realm, allowPath: true });
+  }
 
   // Quatro marcos baixos ladeiam a praça sem obstruir as estradas principais.
   for (const [x, y] of [[179, 182], [203, 182], [179, 198], [203, 198]]) {

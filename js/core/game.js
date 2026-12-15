@@ -126,6 +126,7 @@ export class Game {
   // ------------------------------------------------------------ atualização
   update(dt) {
     const p = this.player, D = this.dungeon;
+    if (this.realmTransition) { this.realmTransition.t -= dt; if (this.realmTransition.t <= 0) this.realmTransition = null; }
     if (p.dead) { this.deathT -= dt; if (this.deathT <= 0) { if (this.mode === 'survival') this.finishSurvival(); else this.showDeath(); return; } }
     else p.update(dt);
     if (this.state !== 'play' || this.dungeon !== D) return;

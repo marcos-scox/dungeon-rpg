@@ -40,3 +40,11 @@ export const REALMS = {
 };
 
 export const REALM_ORDER = ['crossroads', 'air', 'water', 'earth', 'fire'];
+
+export const SANCTUARY_TILES = {
+  crossroads: { x: 192, y: 192 },
+  air: { x: 192, y: 64 },
+  water: { x: 64, y: 192 },
+  earth: { x: 320, y: 192 },
+  fire: { x: 192, y: 320 },
+};
