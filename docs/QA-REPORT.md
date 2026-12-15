@@ -1,78 +1,103 @@
 # QA e progresso da PR #1
 
-A PR [#1](https://github.com/marcos-scox/dungeon-rpg/pull/1) permanece em rascunho na branch `feat/modo-sobrevivencia`. O bloco de bugs está enviado. O bloco de mecânicas foi validado no Chromium e será enviado em commit separado. O visual da Fase 1 e as medições finais ainda estão pendentes.
+A PR [#1](https://github.com/marcos-scox/dungeon-rpg/pull/1) segue aberta em rascunho na branch `feat/modo-sobrevivencia`. Os blocos de bugs, mecânicas e visual estão separados em commits. As verificações abaixo foram feitas no Chromium e nos gates do repositório. As pendências conhecidas estão listadas no fim; não marque a PR como pronta enquanto existirem.
 
 ## Bloco 1 — bugs
 
-Os cinco itens do bloco foram corrigidos na branch:
+Os cinco itens foram corrigidos:
 
-- O saque no chão usa `drawGround`, importada diretamente de `render/dungeon-render.js`.
-- Partículas, textos flutuantes e vinheta de dano são métodos compartilhados pelo renderizador de Masmorras e pelo mundo aberto.
-- O minimapa usa uma imagem-base de 1 px por tile, máscara incremental de exploração e recorte local ao redor do herói.
-- `survivalDanger()` soma coeficientes configuráveis por nível do herói, reino e onda; não limita o valor de perigo.
-- A fila do BFS comporta `(flowWindow + 1) ** 2`, ou 5.329 posições para a janela atual.
+- O saque no chão chama `drawGround`, importada de `render/dungeon-render.js`.
+- Partículas, textos flutuantes e vinheta de dano são desenhados pelos ramos de mundo aberto e Masmorras.
+- O minimapa gera uma imagem-base de 1 px por tile, atualiza a máscara de exploração incrementalmente e desenha um recorte local.
+- `survivalDanger()` soma coeficientes configuráveis por nível, reino e onda, sem teto fixo.
+- A fila BFS comporta `(flowWindow + 1) ** 2`, ou 5.329 posições para a janela atual.
 
-A validação visual foi feita no Chromium a 1440 × 857. As capturas mostram o saque e texto flutuante no mundo aberto, partículas e vinheta com vida baixa na Sobrevivência e a regressão dos mesmos efeitos no Modo Masmorras:
+A inspeção visual no Chromium confirmou saque e texto flutuante no mundo aberto, partículas e vinheta com vida baixa, e regressão dos efeitos nas Masmorras:
 
 - [Saque e texto flutuante na Sobrevivência](screenshots/block1-survival-loot-and-floating-text.png)
 - [Partícula, texto e vinheta na Sobrevivência](screenshots/block1-survival-particle-and-vignette.png)
-- [Regressão dos efeitos no Modo Masmorras](screenshots/block1-dungeon-effects-regression.png)
+- [Regressão dos efeitos nas Masmorras](screenshots/block1-dungeon-effects-regression.png)
 
-Os gates `node tools/check-modules.mjs` (66 módulos) e `git diff --check` passaram. O teste sintético de BFS alcançou os 5.329 tiles da janela. O cálculo de perigo passou os casos de crescimento com nível, reino e onda: nível 20 produziu 11,45; perigo de reino 4 produziu 6; onda 20 produziu 7,65 no centro.
-
-## Minimapa e FPS após a correção
-
-A primeira construção do cache do minimapa caiu de 113 ms para 13,9 ms. Com o cache aquecido, a mediana das chamadas repetidas foi 0 ms e o p95 foi 0,1 ms. A atualização incremental após exploração de novos tiles levou 0,4 ms.
-
-Comparação estática no Chromium, com CPU throttling 4×, viewport de 1440 × 857, sem inimigos e uma amostra de aproximadamente 6 segundos por modo:
-
-| Modo | FPS médio | Mediana por frame | p95 por frame | Frames |
-|---|---:|---:|---:|---:|
-| Sobrevivência | 52,38 | 16,7 ms | 33,3 ms | 316 |
-| Masmorras | 15,45 | 66,7 ms | 83,4 ms | 94 |
-
-A comparação é estática e não inclui caminhada entre reinos nem a carga de 50 inimigos. O resultado de Masmorras ficou em 15,45 FPS nesta amostra; será medido novamente no ensaio final com a mesma máquina e condições registradas.
+O cache do minimapa caiu de 113 ms para 13,9 ms na primeira construção. Com o cache aquecido, a mediana foi 0 ms e o p95 foi 0,1 ms. A atualização incremental após explorar tiles levou 0,4 ms. O teste sintético do BFS alcançou os 5.329 tiles da janela. O cálculo de perigo passou os casos de crescimento por nível, reino e onda: nível 20 produziu 11,45; perigo de reino 4 produziu 6; onda 20 produziu 7,65 no centro.
 
 ## Bloco 2 — mecânicas
 
-As ondas agora têm cotas de 8 inimigos na primeira onda e crescem em 2 por onda. O limite de tempo é 45 segundos, seguido por um intervalo de 10 segundos. A preparação configurada é de 30 segundos. O Chromium iniciou nessa preparação; o teste acelerou o timer para verificar a transição. As cotas verificadas foram 8, 10, 16 e 26 nas ondas 1, 2, 5 e 10.
+As ondas têm cota inicial de 8 inimigos e crescem em 2 por onda. A preparação dura 30 segundos, o limite de cada onda é 45 segundos e o intervalo entre ondas é 10 segundos. As cotas verificadas foram 8, 10, 16 e 26 nas ondas 1, 2, 5 e 10. A eliminação de todos os inimigos iniciou o intervalo e depois a onda seguinte. O timeout expirou o inimigo sem ouro, saque ou eliminações. Spawns diretos foram recusados após a cota. Campeões apareceram nas ondas 5 e 10.
 
-A conclusão por eliminação entrou no intervalo de 10 segundos e o countdown iniciou a onda seguinte. O timeout marcou o inimigo da onda como expirado, sem adicionar ouro, saque ou eliminações. Uma chamada direta de spawn foi recusada após completar a cota da onda. Campeões garantidos foram gerados nas ondas 5 e 10.
+O limite de 50 inimigos vivos foi testado: o spawn foi recusado com 50 e aceito de 49 para 50. Uma amostra de 1.145 candidatos teve fluxo BFS entre 12 e 20 tiles. Os quatro reinos produziram spawns com fluxos observados de 14, 18, 17 e 19 tiles e as variantes `air`, `water`, `earth` e `fire`. O teste junto ao rio usou o tile de água `(57, 88)`, o jogador em `(41, 88)` e a margem oposta em `(73, 88)`. O fluxo da margem oposta foi `-1`; nenhum candidato atravessou o rio e o spawn observado permaneceu na margem do jogador.
 
-O teto configurado de 50 inimigos foi testado diretamente: spawn recusado com 50 vivos e sucesso de 49 para 50. Uma amostra de 1.152 candidatos de spawn teve distâncias BFS entre 12 e 20 tiles. Nos quatro reinos, os spawns observados usaram fluxos de 14, 18, 17 e 19 tiles e receberam as variantes `air`, `water`, `earth` e `fire`. Os overlays foram vistos no Canvas; a captura está em [variantes elementais](screenshots/block2-elemental-variants-desktop.png).
+A pontuação por abate foi 25 no centro e 75 em Ignara. Com sorteio determinístico, o ouro foi 5 no centro e 8 em Ignara. O banner de entrada exibiu o reino e seu multiplicador. O mapa `M` mostrou somente tiles explorados na partida atual; revelar outra área acrescentou 1.009 tiles.
 
-O teste do rio usou o tile de água `(57, 88)`, com o jogador no tile `(41, 88)` e margem oposta em `(73, 88)`. O fluxo da margem oposta ficou em `-1`, nenhum candidato atravessou o rio e o spawn observado permaneceu na margem do jogador. A pontuação do abate foi 25 no centro e 75 em Ignara. Com sorteio determinístico, o ouro foi 5 no centro e 8 em Ignara. Ao entrar em Altavento, o banner exibiu o nome do reino e recompensa `×1,5`.
+Na morte controlada da Sobrevivência, o finalizador não chamou `showDeath` (0 chamadas monitoradas). Ouro, `this.run` e `floorState` permaneceram iguais, e a tela de resultado apareceu. A persistência de `progress.survival` foi conferida em `buildSection('progress')`, `applySnapshot` e validação com recordes zerados por padrão. A importação legada foi simulada removendo `progress.survival` de uma exportação atual e recalculando o checksum; importação, aplicação e padrão zerado passaram. Não havia arquivo real exportado antes desta branch.
 
-O mapa `M` usa a máscara explorada da partida atual. Na validação por pixel, uma tile não explorada manteve a cor de fundo; tiles exploradas mostraram as cores do terreno. A revelação de outra área acrescentou 1.009 tiles. Capturas desktop e mobile estão em [mapa desktop](screenshots/block2-map-desktop.png) e [mapa mobile em retrato](screenshots/block2-map-mobile-portrait.png).
-
-A regressão da expedição passou no navegador: a expedição e seu andar foram salvos no acampamento, a Sobrevivência foi iniciada e percorrida, e `Continuar` após reload restaurou a expedição, o andar, a máscara explorada e o layout do atlas. Ao reabrir o andar, os contadores de visita avançaram. A semente, o layout e a máscara explorada permaneceram iguais. O snapshot `world` continha apenas `run`, `location`, `exploration` e `worldSeed`; não continha o mundo aberto.
-
-A morte controlada chamou o finalizador da Sobrevivência sem chamar `showDeath` (0 chamadas monitoradas). Ouro, `this.run` e `floorState` permaneceram iguais, e a tela de resultado apareceu. A persistência passou pelos três pontos: `buildSection('progress')`, `applySnapshot` e validação com recordes zerados por padrão. O save legado foi simulado removendo `progress.survival` de uma exportação atual e recalculando o checksum; importação, aplicação e padrão zerado passaram. Não havia um arquivo de exportação pré-branch disponível para testar diretamente.
-
-HUD e tela de resultado foram conferidas no Chromium em retrato (390 × 844) e paisagem (844 × 390). Em ambos os formatos, `scrollWidth` e `scrollHeight` coincidiram com a viewport, e os painéis ficaram dentro dos limites. Capturas:
+A HUD e a tela de resultado foram conferidas em 390 × 844 e 844 × 390. As medições anteriores no navegador não mostraram overflow; os tamanhos das quatro imagens foram conferidos novamente:
 
 - [HUD mobile em retrato](screenshots/block2-survival-hud-mobile-portrait.png)
 - [HUD mobile em paisagem](screenshots/block2-survival-hud-mobile-landscape.png)
-- [Resultado desktop](screenshots/block2-survival-results-desktop.png)
 - [Resultado mobile em retrato](screenshots/block2-survival-results-mobile-portrait.png)
 - [Resultado mobile em paisagem](screenshots/block2-survival-results-mobile-landscape.png)
+- [Resultado desktop](screenshots/block2-survival-results-desktop.png)
 
-## Itens ainda não concluídos
+## Roteiro manual de `docs/DEVELOPMENT.md`
 
-### Visual da Fase 1
+| Item | Resultado no Chromium |
+|---|---|
+| 1. Classes, raças e prévia | Criados Cavaleiro Troll, Mago Ogro e Arqueiro Elfo. A prévia de atributos mudou ao trocar a raça. |
+| 2. Primeira masmorra | Movimento, ataque, esquiva, habilidades 1–4 e poções de vida e mana acionados por teclado. Um baú foi aberto e três drops foram coletados. |
+| 3. Equipar e vender | Anel de Cobre equipado pela interface. Uma poção foi vendida no acampamento. |
+| 4. Exploração e retorno | Parte do andar foi explorada. A expedição foi preservada ao voltar ao acampamento. |
+| 5. Mercado | Uma compra foi concluída. Ouro insuficiente e mochila cheia bloquearam compras como esperado. |
+| 6. Recarregar e continuar | Após iniciar Sobrevivência, andar e recarregar, “Continuar” restaurou a expedição, o andar, a exploração, o atlas e o estado do mercado. |
+| 7. Isolamento de personagens | A alternância entre `QA-warrior` e `QA-archer` preservou dados separados. |
+| 8. Exportar e importar | O arquivo exportado foi importado em contexto anônimo. `world` tinha somente `run`, `location`, `exploration` e `worldSeed`; não continha `terrain` nem `props`. |
+| 9. Mobile | HUD e resultado conferidos em retrato e paisagem. Viewports e imagens: 390 × 844 e 844 × 390; sem overflow nas verificações feitas. |
 
-- Camada de props com dimensões, colisão própria, pré-render dos objetos baixos e ordenação por Y dos objetos altos.
-- Fronteiras orgânicas com faixas de transição; estradas principais curvas, trilhas e bifurcações; barreiras naturais e clareiras.
-- Maréluz com rede de rios e lagos, pontes e vaus, vegetação, flores, vitórias-régias e pelo menos oito estátuas grandes.
-- Ignara com dezenas de crateras, rios e poças de lava caminháveis, basalto, árvores carbonizadas, fumaça e brasas.
-- Velhapedra com muros sólidos em corredores e pátios, colunas caídas, escadarias e estátuas quebradas.
-- Altavento com ilhas separadas por vazio intransponível, nuvens, pontes de luz, cristais e pilares pulsantes.
-- Animações limitadas aos chunks visíveis e iluminação própria por reino.
-- Capturas desktop e mobile retrato de Encruzilhada, quatro reinos, ponte, lava e mapa final.
+### Regressão da expedição e save
 
-### Validação final
+A expedição foi pausada no acampamento depois de explorar um trecho do andar. A Sobrevivência foi iniciada, percorrida e a página foi recarregada. “Continuar” reabriu a expedição preservando `run`, `floorState`, semente, posição explorada, layout do atlas e estado do mercado. A máscara explorada e os dados do atlas foram comparados antes e depois do reload. O snapshot exportado de `world` continha apenas os quatro campos indicados acima, sem o mundo aberto.
 
-- FPS com CPU 4× durante caminhada entre reinos e com cerca de 50 inimigos. A medição estática anterior não substitui esses dois ensaios.
-- Tempo de geração do mundo com `console.time` e CPU throttling 4×.
-- Roteiro manual completo de `docs/DEVELOPMENT.md`, itens 1 a 9. A regressão da expedição, do reload e do atlas foi executada; os outros itens do roteiro ainda não têm resultado registrado.
-- Importação de um arquivo real exportado antes desta branch. A compatibilidade foi testada com um arquivo sintético sem o campo novo, pois não havia uma exportação antiga no workspace.
+A compatibilidade com save sem `progress.survival` foi testada com um arquivo sintético baseado em uma exportação atual. Um arquivo real exportado antes da branch não estava disponível no workspace e não foi importado.
+
+## Bloco 3 — visual do mundo
+
+O gerador padrão usa a seed `202006253`. Na execução registrada, o mundo tinha 821 props, 11 estátuas marinhas de 2 × 3 tiles, 32 crateras, 155 segmentos de muro, 30 colunas quebradas, 4 escadarias, 36 props de estátua quebrada e 15 vitórias-régias. Há 377 props sólidos e 444 não sólidos. Uma amostra de props sólidos foi confirmada em `propBlocks` e `OpenWorld.solid()` no Chromium. O vazio de Altavento bloqueou passagem e um tile de lava foi caminhável.
+
+O código inclui fronteiras deformadas por ruído, estradas curvas e bifurcações, rios e lagos, pontes e vaus, props baixos pré-renderizados por chunk e props altos ordenados por `y` com entidades. Também inclui ilhas de Altavento separadas por vazio, cristais, pilares pulsantes, crateras, basaltos, árvores carbonizadas, brasas e luz colorida por reino.
+
+As 16 capturas versionáveis foram inspecionadas. Os arquivos desktop têm 1440 × 857; os retratos mobile têm 390 × 844. As leituras de viewport do roteiro de captura não indicaram overflow.
+
+| Local | Desktop | Mobile retrato |
+|---|---|---|
+| Encruzilhada | [captura](screenshots/block3-crossroads-desktop.png) | [captura](screenshots/block3-crossroads-mobile-portrait.png) |
+| Maréluz | [captura](screenshots/block3-water-desktop.png) | [captura](screenshots/block3-water-mobile-portrait.png) |
+| Ignara | [captura](screenshots/block3-fire-desktop.png) | [captura](screenshots/block3-fire-mobile-portrait.png) |
+| Velhapedra | [captura](screenshots/block3-earth-desktop.png) | [captura](screenshots/block3-earth-mobile-portrait.png) |
+| Altavento | [captura](screenshots/block3-air-desktop.png) | [captura](screenshots/block3-air-mobile-portrait.png) |
+| Ponte sobre rio | [captura](screenshots/block3-bridge-desktop.png) | [captura](screenshots/block3-bridge-mobile-portrait.png) |
+| Área de lava | [captura](screenshots/block3-lava-desktop.png) | [captura](screenshots/block3-lava-mobile-portrait.png) |
+| Mapa `M` | [captura](screenshots/block3-map-desktop.png) | [captura](screenshots/block3-map-mobile-portrait.png) |
+
+## Medições finais no Chromium
+
+As medições foram feitas na mesma máquina, com viewport 1440 × 857, DPR 1, zoom 1,8 e CPU throttling 4×. A duração de cada amostra ficou entre 6 e 8 segundos.
+
+| Cenário | FPS | p95 por frame | Frames |
+|---|---:|---:|---:|
+| Masmorras, movimentando | 14,09 | 100,0 ms | 86 |
+| Sobrevivência, parado na Encruzilhada | 11,30 | 116,7 ms | 69 |
+| Sobrevivência, caminhando Encruzilhada → Velhapedra | 11,70 | 116,6 ms | 96 |
+| Sobrevivência, 50 inimigos vivos | 10,63 | 116,7 ms | 66 |
+
+No teste com 50 inimigos, 1.145 candidatos de spawn ficaram no fluxo BFS de 12 a 20 tiles. A medição de geração usou `console.time` com throttling 4× e seed padrão `202006253`: 457,9 ms no temporizador e 458,2 ms de tempo decorrido. A execução gerou 821 props, 11 estátuas e 32 crateras.
+
+## Itens da especificação ainda não concluídos ou não verificados
+
+- Não foi possível testar a importação de um arquivo real exportado antes desta branch. A compatibilidade só foi testada com save sintético sem `progress.survival`.
+- As estátuas quebradas usam um prop procedural genérico. As silhuetas distintas citadas na especificação — cabeça caída, torso sem braço e pé sobre pedestal — não foram modeladas como peças separadas.
+- A iluminação por reino foi implementada como gradiente radial colorido em torno do jogador. Uma camada de luz ambiente própria para todo o reino não foi implementada nem comparada visualmente entre todos os biomas.
+- Os efeitos desenhados são filtrados pelo viewport, mas o renderizador ainda percorre as listas globais de props para encontrar os elementos visíveis. A indexação das animações por chunks visíveis não foi implementada.
+- Uma ponte sobre rio foi capturada e o bloqueio de spawn na margem oposta foi testado. Não foi feito um percurso manual por todas as pontes e vaus gerados.
+
+## Gates finais
+
+`node tools/check-modules.mjs` verificou 66 módulos e não encontrou imports inválidos, exports ausentes ou dependências circulares. `git diff --check` passou sem erros.

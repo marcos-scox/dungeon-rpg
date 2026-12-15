@@ -18,7 +18,11 @@ export class OpenWorld {
   idx(x, y) { return y * this.W + x; }
   inb(x, y) { return x >= 0 && y >= 0 && x < this.W && y < this.H; }
   get(x, y) { return this.inb(x, y) ? this.terrain[this.idx(x, y)] : WORLD_TILE.VOID; }
-  solid(x, y) { const t = this.get(x, y); return t === WORLD_TILE.VOID || t === WORLD_TILE.WATER; }
+  solid(x, y) {
+    if (!this.inb(x, y)) return true;
+    const i = this.idx(x, y), t = this.terrain[i];
+    return t === WORLD_TILE.VOID || t === WORLD_TILE.WATER || !!this.propBlocks?.[i];
+  }
   solidAt(px, py) { return this.solid(Math.floor(px / TS), Math.floor(py / TS)); }
   walkable(x, y) { return this.inb(x, y) && !this.solid(x, y) && !this.locked[this.idx(x, y)]; }
   isVisible(tx, ty) { return this.inb(tx, ty) && this.visible[this.idx(tx, ty)] === this.stamp; }
