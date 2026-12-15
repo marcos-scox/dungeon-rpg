@@ -23,6 +23,7 @@ import { atlasRenderMethods } from '../render/atlas-render.js';
 import { effectMethods } from '../render/effects.js';
 import { rendererMethods } from '../render/renderer.js';
 import { UI } from '../ui/ui.js';
+import { survivalMethods } from '../world/survival.js';
 
 export class Game {
   constructor() {
@@ -35,7 +36,7 @@ export class Game {
     this.state = 'menu'; this.paused = false; this.modal = null; this.time = 0; this.realTime = 0;
     this.cam = { x: 0, y: 0 }; this.shakeA = 0; this.hurtFlash = 0;
     this.clearWorld();
-    this.player = null; this.dungeon = null; this.run = null; this.progress = defaultProgress(); this.stats = defaultStats();
+    this.player = null; this.dungeon = null; this.mode = null; this.run = null; this.progress = defaultProgress(); this.stats = defaultStats();
     this.market = null; this.marketPerf = performance.now(); this.embers = []; this.interactable = null;
     this.quests = {}; this.achievements = []; this.floorState = null;
     this.atlas = {}; this.atlasDirty = new Set(); this.atlasRev = {}; this.worldSeed = newWorldSeed();
@@ -125,11 +126,12 @@ export class Game {
   // ------------------------------------------------------------ atualização
   update(dt) {
     const p = this.player, D = this.dungeon;
-    if (p.dead) { this.deathT -= dt; if (this.deathT <= 0) { this.showDeath(); return; } }
+    if (p.dead) { this.deathT -= dt; if (this.deathT <= 0) { if (this.mode === 'survival') this.finishSurvival(); else this.showDeath(); return; } }
     else p.update(dt);
     if (this.state !== 'play' || this.dungeon !== D) return;
     const tx = Math.floor(p.x / TS), ty = Math.floor(p.y / TS);
     if (tx !== this.ptx || ty !== this.pty || this.fovDirty) { this.ptx = tx; this.pty = ty; this.fovDirty = false; D.computeFOV(p.x, p.y, 8.6); D.computeFlow(tx, ty); }
+    if (this.mode === 'survival' && !p.dead) this.updateSurvival(dt);
     if (!p.dead) this.openDoorsNear(p);
     for (const e of this.enemies) {
       e.active = e.isBoss || e.alerted || (Math.abs(e.x - p.x) < 1100 && Math.abs(e.y - p.y) < 1100);
@@ -164,4 +166,4 @@ export class Game {
 }
 
 // cada sistema acrescenta seus métodos à classe (ver docs/DEVELOPMENT.md)
-mixin(Game, gameSaveMethods, explorationMethods, progressionMethods, sessionMethods, combatMethods, lootMethods, physicsMethods, damageMethods, projectileMethods, effectMethods, rendererMethods, marketMethods, atlasRenderMethods);
+mixin(Game, gameSaveMethods, explorationMethods, progressionMethods, sessionMethods, survivalMethods, combatMethods, lootMethods, physicsMethods, damageMethods, projectileMethods, effectMethods, rendererMethods, marketMethods, atlasRenderMethods);

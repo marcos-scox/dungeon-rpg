@@ -90,5 +90,26 @@ body.touch #skillbar{display:none}
 #tb-mp{right:132px;bottom:164px;width:44px;height:44px}
 #tb-interact{right:10px;bottom:192px;width:64px;height:64px;border-color:#5fe0ff;animation:pulse 1.4s infinite}
 #tb-interact span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:#bff3ff;text-align:center;line-height:1.1}
+
+/* ---------- Modo Sobrevivência: painel de partida e resultado ---------- */
+#survival-hud{display:flex;flex-direction:column;align-items:flex-end;gap:2px;max-width:min(260px,48vw);padding:5px 8px;background:rgba(15,10,8,.84);border:1px solid #705132;border-radius:3px;color:#d7c49b;font-size:10px;line-height:1.25;text-align:right;text-shadow:0 1px 2px #000}
+#survival-hud.hidden{display:none}
+#survival-hud #survival-phase{color:#f3d28a;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+#survival-hud b{color:#fff0be;font-weight:normal}
+#survival-hud #survival-multiplier{color:#a9fff0}
+#survival-hud #survival-record{color:#9fba9d}
+#scr-survival-results{overflow-y:auto;background:radial-gradient(ellipse at 50% 35%,rgba(104,47,30,.42),rgba(3,2,4,.94) 70%)}
+#scr-survival-results .inner{display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 12px;max-height:100%;overflow-y:auto}
+.survival-result-title{margin:0;text-align:center;font-size:clamp(32px,7vw,68px);font-weight:normal;letter-spacing:.1em;text-transform:uppercase;color:#f0d695;text-shadow:0 0 24px rgba(216,120,66,.4),0 3px 0 #000}
+#survival-result-info{width:min(580px,94vw);max-width:none}
+.survival-results-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.survival-results-grid>div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border:1px solid #45321f;background:rgba(0,0,0,.3)}
+.survival-results-grid span{color:var(--muted);font-size:12px}
+.survival-results-grid b{color:var(--gold2);font-weight:normal}
+.survival-record-line{padding-top:8px;border-top:1px solid var(--line);font-size:12px;color:#cbbd9f}
+.survival-record-line b{color:#f5d985}
+#scr-survival-results .row{justify-content:center;gap:8px}
+@media(max-height:520px) and (orientation:landscape){#scr-survival-results .inner{gap:6px;padding:8px 12px}.survival-result-title{font-size:clamp(24px,8vh,36px);line-height:1;letter-spacing:.06em}#survival-result-info{padding:10px}.survival-results-grid{gap:5px;margin:6px 0}.survival-results-grid>div{padding:5px 8px}.survival-record-line{padding-top:4px}}
+@media(max-width:420px){.survival-results-grid{gap:5px}.survival-results-grid>div{padding:7px 6px;gap:4px}.survival-results-grid span{font-size:10px}.survival-results-grid b{font-size:12px}#survival-result-info{padding:12px}}
 body.touch #prompt{bottom:auto;top:calc(170px + var(--sat))}
 body.touch #hud-tr .hud-buttons .hbtn{width:42px;height:42px}

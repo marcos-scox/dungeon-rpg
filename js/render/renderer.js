@@ -6,6 +6,7 @@ import { TILE, TS, isWallTile } from '../dungeon/tiles.js';
 import { circ, ln, tri } from './draw-utils.js';
 import { drawChest, drawDoor, drawGround, drawPortal, drawStairs, drawTorch } from './dungeon-render.js';
 import { drawHero } from './hero-sprite.js';
+import { drawWorldMinimap, renderOpenWorld } from '../world/world-render.js';
 
 // métodos de Game definidos neste módulo (instalados na classe com mixin())
 export const rendererMethods = {
@@ -27,15 +28,26 @@ export const rendererMethods = {
     const live = this.state === 'play' && !this.paused && !this.modal;
     const sx = live ? (Math.random() - 0.5) * this.shakeA * 2 : 0, sy = live ? (Math.random() - 0.5) * this.shakeA * 2 : 0;
     const cx = this.cam.x + sx, cy = this.cam.y + sy;
+    const inView = (x, y, m) => x > cx - m && x < cx + this.viewW + m && y > cy - m && y < cy + this.viewH + m;
     g.fillStyle = '#000'; g.fillRect(0, 0, this.cv.width, this.cv.height);
     g.setTransform(z, 0, 0, z, -cx * z, -cy * z);
     g.imageSmoothingEnabled = false;
+    if (D.isOpenWorld) {
+      renderOpenWorld(this, g, cx, cy, z);
+      this.drawFloatingTexts(g, inView);
+      g.imageSmoothingEnabled = true;
+      g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      this.drawIndicators(g, cx, cy);
+      this.drawDamageVignette(g);
+      if (live) { this.mmT = (this.mmT || 0) + dt; if (this.mmT > 0.1) { this.mmT = 0; this.drawMinimap(this.mmctx, this.mm.width, false); } }
+      else if (!this.mmFor) this.drawMinimap(this.mmctx, this.mm.width, false);
+      return;
+    }
     const x0 = Math.max(0, Math.floor(cx / TS) - 1), y0 = Math.max(0, Math.floor(cy / TS) - 1);
     const x1 = Math.min(D.W - 1, Math.ceil((cx + this.viewW) / TS) + 1), y1 = Math.min(D.H - 1, Math.ceil((cy + this.viewH) / TS) + 1);
     const sw = (x1 - x0 + 1) * TS, sh = (y1 - y0 + 1) * TS;
     g.drawImage(D.canvas, x0 * TS, y0 * TS, sw, sh, x0 * TS, y0 * TS, sw, sh);
     g.imageSmoothingEnabled = true;
-    const inView = (x, y, m) => x > cx - m && x < cx + this.viewW + m && y > cy - m && y < cy + this.viewH + m;
     const seen = (x, y) => D.explored[D.idx(Math.floor(x / TS), Math.floor(y / TS))];
     for (const d of D.doors) if (d.x >= x0 && d.x <= x1 && d.y >= y0 && d.y <= y1 && D.explored[D.idx(d.x, d.y)]) drawDoor(g, D, d, t);
     for (const tc of D.torches) if (inView(tc.x, tc.y, 40) && D.explored[D.idx(tc.tx, tc.ty)]) drawTorch(g, tc, t);
@@ -51,8 +63,7 @@ export const rendererMethods = {
     for (const e of list) e.draw(g);
     for (const pr of this.projectiles) if (inView(pr.x, pr.y, 30)) this.drawProjectile(g, pr);
     for (const f of this.effects) this.drawEffect(g, f);
-    for (const q of this.particles) { if (!inView(q.x, q.y, 10)) continue; g.globalAlpha = clamp(q.t / q.max, 0, 1); g.fillStyle = q.c; g.fillRect(q.x - q.s / 2, q.y - q.s / 2, q.s, q.s); }
-    g.globalAlpha = 1;
+    this.drawParticles(g, inView);
     this.drawFog(g, x0, y0, x1, y1);
     this.drawLighting(cx, cy, z);
     // brilho quente das tochas
@@ -64,23 +75,37 @@ export const rendererMethods = {
       gr.addColorStop(0, `rgba(${D.theme.light},0.22)`); gr.addColorStop(1, `rgba(${D.theme.light},0)`); g.fillStyle = gr; g.fillRect(tc.x - 100, tc.y - 106, 200, 200);
     }
     g.globalCompositeOperation = 'source-over';
-    // textos flutuantes
-    g.textAlign = 'center'; g.lineJoin = 'round';
+    this.drawFloatingTexts(g, inView);
+    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.drawIndicators(g, cx, cy);
+    this.drawDamageVignette(g);
+    if (live) { this.mmT = (this.mmT || 0) + dt; if (this.mmT > 0.1) { this.mmT = 0; this.drawMinimap(this.mmctx, this.mm.width, false); } }
+    else if (!this.mmFor) this.drawMinimap(this.mmctx, this.mm.width, false);
+  },
+  drawParticles(g, inView) {
+    g.save();
+    for (const q of this.particles) {
+      if (!inView(q.x, q.y, 10)) continue;
+      g.globalAlpha = clamp(q.t / q.max, 0, 1); g.fillStyle = q.c; g.fillRect(q.x - q.s / 2, q.y - q.s / 2, q.s, q.s);
+    }
+    g.restore();
+  },
+  drawFloatingTexts(g, inView) {
+    g.save(); g.textAlign = 'center'; g.lineJoin = 'round';
     for (const tx of this.texts) {
+      if (!inView(tx.x, tx.y, 30)) continue;
       const a = clamp(tx.t / tx.max * 1.6, 0, 1), s = tx.crit ? tx.s * (1 + Math.max(0, tx.t - 0.75) * 2) : tx.s;
       g.globalAlpha = a; g.font = `bold ${s.toFixed(1)}px Georgia,"Times New Roman",serif`;
       g.strokeStyle = 'rgba(0,0,0,0.85)'; g.lineWidth = 3; g.strokeText(tx.txt, tx.x, tx.y); g.fillStyle = tx.c; g.fillText(tx.txt, tx.x, tx.y);
     }
-    g.globalAlpha = 1;
-    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    this.drawIndicators(g, cx, cy);
-    if (this.hurtFlash > 0 || (p.hp / p.maxHp < 0.3 && !p.dead)) {
-      const a = Math.max(this.hurtFlash * 0.55, p.hp / p.maxHp < 0.3 ? 0.22 + Math.sin(this.realTime * 5) * 0.08 : 0);
-      const W = this.cssW, H = this.cssH, gr = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75);
-      gr.addColorStop(0, 'rgba(120,0,0,0)'); gr.addColorStop(1, `rgba(150,0,0,${clamp(a, 0, 0.45)})`); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    }
-    if (live) { this.mmT = (this.mmT || 0) + dt; if (this.mmT > 0.1) { this.mmT = 0; this.drawMinimap(this.mmctx, this.mm.width, false); } }
-    else if (!this.mmFor) this.drawMinimap(this.mmctx, this.mm.width, false);
+    g.restore();
+  },
+  drawDamageVignette(g) {
+    const p = this.player;
+    if (!(this.hurtFlash > 0 || (p.hp / p.maxHp < 0.3 && !p.dead))) return;
+    const a = Math.max(this.hurtFlash * 0.55, p.hp / p.maxHp < 0.3 ? 0.22 + Math.sin(this.realTime * 5) * 0.08 : 0);
+    const W = this.cssW, H = this.cssH, gr = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75);
+    gr.addColorStop(0, 'rgba(120,0,0,0)'); gr.addColorStop(1, `rgba(150,0,0,${clamp(a, 0, 0.45)})`); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   },
   drawFog(g, x0, y0, x1, y1) {
     const D = this.dungeon, W = D.W;
@@ -207,6 +232,7 @@ export const rendererMethods = {
   },
   drawMinimap(g, size, big) {
     const D = this.dungeon; if (!D) return;
+    if (D.isOpenWorld) { drawWorldMinimap(g, size, this, big); return; }
     const s = size / D.W;
     if (big || D.minimapDirty || this.mmFor !== D || this.mmDirty) {
       const b = big ? document.createElement('canvas') : this.mmBase, bg = b.getContext('2d');

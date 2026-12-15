@@ -3,6 +3,7 @@
  */
 import { dist, rand } from '../core/utils.js';
 import { TILE, TS } from '../dungeon/tiles.js';
+import { SURVIVAL_CONFIG, survivalRealmMultiplier } from '../world/world-data.js';
 
 // métodos de Game definidos neste módulo (instalados na classe com mixin())
 export const combatMethods = {
@@ -45,6 +46,15 @@ export const combatMethods = {
     if (e.dead) return;
     e.dead = true; e.hp = 0;
     this.stats.kills++; if (e.elite) this.stats.elites++;
+    let survivalRealmDanger;
+    if (this.mode === 'survival' && this.survivalRun && !this.survivalRun.ended) {
+      const realm = this.dungeon?.isOpenWorld ? this.dungeon.realm(Math.floor(e.x / TS), Math.floor(e.y / TS)) : null;
+      survivalRealmDanger = realm ? realm.danger : 0;
+      const multiplier = survivalRealmMultiplier(survivalRealmDanger);
+      this.survivalRun.kills++;
+      this.survivalRun.killScore = (this.survivalRun.killScore || 0) + Math.round(SURVIVAL_CONFIG.scorePerKill * multiplier);
+      this.survivalRun.lastKillMultiplier = multiplier;
+    }
     this.player.addXp(e.xp);
     this.addText(e.x, e.y - 34, '+' + e.xp + ' XP', '#c9a2ff', 11);
     this.blood(e.x, e.y - 6, e.def.blood || '#8a1a1a', e.isBoss ? 50 : 16);
@@ -52,7 +62,7 @@ export const combatMethods = {
     this.particle(e.x, e.y - 10, 0, -45, 1.0, 5, '#bfe8ff');
     this.sound.play(e.isBoss ? 'bossDie' : 'enemyDie');
     if (e.isBoss) { this.onBossDefeated(e); return; }
-    if (!e.noLoot) this.dropLoot(e.x, e.y, { danger: e.danger, kind: e.elite ? 'elite' : 'enemy', def: e.def });
+    if (!e.noLoot) this.dropLoot(e.x, e.y, { danger: e.danger, realmDanger: survivalRealmDanger, kind: e.elite ? 'elite' : 'enemy', def: e.def });
     if (!this.enemies.some(o => !o.dead && o.alerted)) this.save('combat');   // fim do combate
   },
   wakeBoss(b) { if (b.awake) return; b.awake = true; this.sound.play('boss'); this.shake(8); this.ui.bossBar(b); this.toast(b.name + ' desperta!', 'boss'); },

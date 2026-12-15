@@ -190,3 +190,34 @@ export const SPR = {
     g.restore(); g.restore();
   },
 };
+
+const ELEMENTAL_PALETTES = {
+  air: { core: '#c6f4ff', edge: '#49c9ed' },
+  water: { core: '#a4fff0', edge: '#28a8b5' },
+  earth: { core: '#f1d29b', edge: '#9c6737' },
+  fire: { core: '#ffd06a', edge: '#ef4d26' },
+};
+
+export function drawElementalVariant(g, e, t) {
+  const palette = ELEMENTAL_PALETTES[e.element];
+  if (!palette) return;
+  const pulse = 0.62 + Math.sin(t * 5 + e.anim) * 0.18, headY = -e.def.h * 0.5;
+  g.save(); g.globalAlpha = pulse; g.strokeStyle = palette.edge; g.fillStyle = palette.core; g.lineWidth = 1.8;
+  g.beginPath(); g.ellipse(0, 0, e.r * 1.3, e.r * 0.58, t * 0.4, 0, Math.PI * 2); g.stroke();
+  if (e.element === 'air') {
+    ss(g, palette.edge, 1.7);
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 3, headY + 5); g.quadraticCurveTo(s * 12, headY - 4, s * 18, headY + 1); g.quadraticCurveTo(s * 10, headY + 10, s * 3, headY + 5); g.stroke(); }
+    circ(g, 0, headY - 1, 2.2);
+  } else if (e.element === 'water') {
+    circ(g, -e.r - 2, headY + 3 + Math.sin(t * 4) * 2, 2.4); circ(g, e.r + 3, headY - 1 + Math.cos(t * 3) * 2, 1.8);
+    g.beginPath(); g.arc(0, headY + 1, 6, Math.PI, 0); g.stroke();
+  } else if (e.element === 'earth') {
+    tri(g, -7, headY + 7, -2, headY - 1, 2, headY + 7); tri(g, 2, headY + 6, 7, headY - 5, 10, headY + 6);
+    circ(g, 0, headY + 3, 2.1);
+  } else {
+    tri(g, -6, headY + 7, -2, headY - 3 - Math.sin(t * 8) * 1.5, 1, headY + 7);
+    tri(g, 1, headY + 7, 5, headY - 5 - Math.sin(t * 8 + 1) * 1.5, 8, headY + 7);
+    circ(g, 0, headY + 3, 1.8);
+  }
+  g.restore();
+}

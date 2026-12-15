@@ -168,7 +168,8 @@ export const explorationMethods = {
     this.save('chest');
   },
   openDoorsNear(e) {
-    const D = this.dungeon, r = e.r + 5;
+    const D = this.dungeon; if (!D || D.isOpenWorld) return; // IDs dos tiles do mundo aberto não são os da masmorra
+    const r = e.r + 5;
     const x0 = Math.floor((e.x - r) / TS), x1 = Math.floor((e.x + r) / TS), y0 = Math.floor((e.y - r) / TS), y1 = Math.floor((e.y + r) / TS);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const tt = D.get(x, y);

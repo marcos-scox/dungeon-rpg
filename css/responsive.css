@@ -33,8 +33,9 @@
   .title{font-size:clamp(34px,8vw,60px)}
 }
 @media (max-height:520px) and (orientation:landscape){
-  #hud-tr{display:grid;grid-template-columns:auto auto;grid-template-areas:"loc loc" "side map";gap:6px;align-items:start;justify-items:end}
+  #hud-tr{display:grid;grid-template-columns:auto auto;grid-template-areas:"loc loc" "stats stats" "side map";gap:6px;align-items:start;justify-items:end}
   #hud-location{grid-area:loc}
+  #survival-hud{grid-area:stats}
   #minimap{grid-area:map}
   #hud-side{grid-area:side}
 }

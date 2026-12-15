@@ -3,7 +3,7 @@
  */
 import { TAU, angDiff, chance, dist, rand, rgba } from '../core/utils.js';
 import { circ, ell, ln, setFlash } from '../render/draw-utils.js';
-import { SPR } from '../render/enemy-sprites.js';
+import { drawElementalVariant, SPR } from '../render/enemy-sprites.js';
 
 export const ENEMIES = {
   goblin: { id: 'goblin', name: 'Goblin', eliteName: 'Goblin Campeão', sprite: 'goblin', hp: 26, dmg: 6, speed: 118, armor: 2, xp: 9, gold: [2, 7], r: 10, h: 24, range: 26, atkCd: 0.95, windup: 0.24, aggro: 270, ai: 'melee', blood: '#8a2a1a' },
@@ -15,9 +15,9 @@ export const ENEMIES = {
 };
 
 export class Enemy {
-  constructor(game, type, x, y, danger, elite) {
+  constructor(game, type, x, y, danger, elite, elementalVariant = null) {
     const D = typeof type === 'string' ? ENEMIES[type] : type;
-    this.g = game; this.def = D; this.type = D.id; this.isBoss = !!D.boss;
+    this.g = game; this.def = D; this.type = D.id; this.isBoss = !!D.boss; this.element = elementalVariant;
     this.x = x; this.y = y; this.danger = danger; this.elite = !!elite;
     const hm = 1 + 0.35 * (danger - 1), dm = 1 + 0.2 * (danger - 1);
     this.maxHp = Math.round(D.hp * hm * (elite ? 2.6 : 1)); this.hp = this.maxHp;
@@ -221,6 +221,7 @@ export class Enemy {
     g.scale(this.scale, this.scale);
     setFlash(this.flash > 0);
     SPR[D.sprite](g, this, t);
+    if (this.element) drawElementalVariant(g, this, t);
     setFlash(false);
     if (this.st.mark > 0) { g.strokeStyle = `rgba(255,210,74,${0.6 + Math.sin(t * 8) * 0.25})`; g.lineWidth = 1.5; const y0 = -D.h * this.scale - 10; g.beginPath(); g.arc(0, y0, 5, 0, TAU); g.stroke(); ln(g, -8, y0, -3, y0); ln(g, 3, y0, 8, y0); ln(g, 0, y0 - 8, 0, y0 - 3); ln(g, 0, y0 + 3, 0, y0 + 8); }
     if (this.st.freeze > 0) { g.fillStyle = 'rgba(150,220,255,.42)'; ell(g, 0, -D.h * 0.3, 12, D.h * 0.55); g.strokeStyle = 'rgba(230,250,255,.7)'; g.lineWidth = 1; g.strokeRect(-9, -D.h * 0.75, 18, D.h * 0.9); }
