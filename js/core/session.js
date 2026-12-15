@@ -66,7 +66,7 @@ export const sessionMethods = {
     this.player.x = this.dungeon.start.x; this.player.y = this.dungeon.start.y; this.player.aim = 0;
     this.state = 'play'; this.paused = false; this.modal = null;
     this.cam.x = this.player.x - this.viewW / 2; this.cam.y = this.player.y - this.viewH / 2;
-    this.dungeon.computeFOV(Math.floor(this.player.x / 32), Math.floor(this.player.y / 32));
+    this.dungeon.computeFOV(this.player.x, this.player.y);
     this.ui.showGame(); this.toast('A Encruzilhada está silenciosa. Explore livremente — as ondas serão ativadas em breve.', 'good');
     this.save('survival-start', true); return true;
   },

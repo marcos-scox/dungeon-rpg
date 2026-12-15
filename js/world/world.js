@@ -22,7 +22,8 @@ export class OpenWorld {
   walkable(x, y) { return this.inb(x, y) && !this.solid(x, y) && !this.locked[this.idx(x, y)]; }
   isVisible(tx, ty) { return this.inb(tx, ty) && this.visible[this.idx(tx, ty)] === this.stamp; }
   isVisibleAt(px, py) { return this.isVisible(Math.floor(px / TS), Math.floor(py / TS)); }
-  computeFOV(tx, ty) {
+  computeFOV(px, py) {
+    const tx = Math.floor(px / TS), ty = Math.floor(py / TS);
     this.stamp++; if (this.stamp === 0xffffffff) { this.visible.fill(0); this.stamp = 1; }
     const r = SURVIVAL_CONFIG.visionTiles;
     for (let y = Math.max(0, ty - r); y <= Math.min(this.H - 1, ty + r); y++) for (let x = Math.max(0, tx - r); x <= Math.min(this.W - 1, tx + r); x++) {
