@@ -146,7 +146,10 @@ export function validateSnapshot(src, opts) {
   // ---- progresso
   const pr = isObj(src.progress) ? src.progress : (err('Progresso ausente'), {});
   const bosses = Array.isArray(pr.bosses) && pr.bosses.length === 5 ? pr.bosses.map(Boolean) : (err('Lista de chefes inválida'), [false, false, false, false, false]);
-  const prog = { unlocked: int(pr.unlocked, 0, DUNGEONS.length - 1, 'Masmorras desbloqueadas'), bosses, endlessBest: Math.round(optNum(pr.endlessBest, 0, 1e6, 0)), victory: !!pr.victory, quests: {}, stats: defaultStats(), shop: null };
+  const survival = isObj(pr.survival) ? pr.survival : {};
+  const prog = { unlocked: int(pr.unlocked, 0, DUNGEONS.length - 1, 'Masmorras desbloqueadas'), bosses, endlessBest: Math.round(optNum(pr.endlessBest, 0, 1e6, 0)), victory: !!pr.victory,
+    survival: { bestScore: Math.round(optNum(survival.bestScore, 0, 1e12, 0)), bestTime: Math.round(optNum(survival.bestTime, 0, 1e9, 0)), bestKills: Math.round(optNum(survival.bestKills, 0, 1e9, 0)), bestWave: Math.round(optNum(survival.bestWave, 0, 1e6, 0)), runs: Math.round(optNum(survival.runs, 0, 1e9, 0)) },
+    quests: {}, stats: defaultStats(), shop: null };
   if (isObj(pr.quests)) for (const id in pr.quests) {
     const q = pr.quests[id]; if (!QUEST_BY_ID[id] || !isObj(q) || (q.state !== 'active' && q.state !== 'done')) { W.push('Missão desconhecida ignorada'); continue; }
     prog.quests[id] = { state: q.state, startedAt: optNum(q.startedAt, 0, 9e15, now) }; if (q.state === 'done') prog.quests[id].doneAt = optNum(q.doneAt, 0, 9e15, now);

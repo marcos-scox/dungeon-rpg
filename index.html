@@ -35,6 +35,11 @@
     </div>
     <div id="hud-tr">
       <div id="hud-location"><div id="loc-name"></div><div id="loc-floor"></div></div>
+      <div id="survival-hud" class="hidden" aria-live="polite">
+        <span id="survival-phase">Preparação</span><span>Tempo <b id="survival-time">00:00</b></span>
+        <span><b id="survival-kills">0</b> eliminações · <b id="survival-score">0</b> pts</span>
+        <span id="survival-record">Recorde 0 pts</span>
+      </div>
       <canvas id="minimap" width="160" height="160" title="Abrir mapa (M)"></canvas>
       <div id="hud-side">
       <div id="enemy-indicator">☠ Inimigos restantes: <b id="enemy-count">0</b></div>
@@ -178,7 +183,7 @@
     <div class="dungeon-mode-screen">
       <header class="dungeon-mode-head"><div><div class="side-eyebrow">Modo selecionado</div><h1>SOBREVIVÊNCIA</h1><p>Um mundo aberto contínuo, com quatro reinos ligados por estradas e pontes.</p></div><button class="btn sm" id="survival-back-lobby">← Voltar ao lobby</button></header>
       <section class="camp-dungeons panel"><div class="camp-dungeons-head"><div><div class="side-eyebrow">Regras da expedição</div><h2>Explore antes das ondas</h2></div><div class="camp-status"><span class="status-pulse"></span><span>Mundo determinístico</span></div></div>
-        <p class="muted">Comece na Encruzilhada dos Exilados e caminhe livremente por Altavento, Maréluz, Velhapedra e Ignara. Rios só podem ser atravessados por pontes; a lava é apenas visual nesta primeira fase.</p>
+        <p class="muted">Comece na Encruzilhada dos Exilados e caminhe por Altavento, Maréluz, Velhapedra e Ignara durante 30 segundos de preparação. Depois, sobreviva a ondas com no máximo 50 inimigos; eles surgem em caminhos alcançáveis, a 12–20 tiles de distância. Rios só podem ser atravessados por pontes; a lava é apenas visual.</p>
         <div class="mode-grid"><div class="mode-card mode-dungeons"><span class="mode-art">✦</span><span class="mode-card-body"><b>Quatro reinos</b><small>Perigo crescente do centro para o fogo.</small></span></div><div class="mode-card mode-dungeons"><span class="mode-art">⌁</span><span class="mode-card-body"><b>Sem carregamentos</b><small>Estradas, rios e fronteiras formam um único mapa.</small></span></div></div>
         <div class="actions"><button class="btn primary" id="survival-start">Entrar na Encruzilhada</button></div>
       </section>
@@ -216,6 +221,16 @@
       <h1 class="death-title">Você morreu</h1>
       <div class="panel info-box" id="death-info"></div>
       <div class="row wrap"><button class="btn primary" id="d-retry">Recomeçar masmorra</button><button class="btn" id="d-camp">Voltar ao acampamento</button></div>
+    </div>
+  </div>
+
+  <!-- ================= Resultado: Sobrevivência ================= -->
+  <div id="scr-survival-results" class="screen hidden">
+    <div class="inner">
+      <div class="side-eyebrow">Modo Sobrevivência</div>
+      <h1 class="survival-result-title">A expedição terminou</h1>
+      <div class="panel info-box" id="survival-result-info"></div>
+      <div class="row wrap"><button class="btn primary" id="survival-result-retry">Tentar novamente</button><button class="btn" id="survival-result-camp">Voltar ao acampamento</button></div>
     </div>
   </div>
 
@@ -266,7 +281,7 @@
               <li>A esquiva atravessa projéteis e golpes. Fique de olho nas áreas vermelhas: são ataques prestes a acontecer.</li>
               <li>Cada masmorra tem 3 andares; no último vive um chefe. Derrotá-lo libera a próxima masmorra.</li>
               <li>Ao subir de nível você ganha 3 pontos de atributo (tela Personagem).</li>
-              <li>Morrer faz você perder 20% do ouro e recomeçar a masmorra.</li>
+              <li>Nas masmorras, morrer faz você perder 20% do ouro e recomeçar a masmorra. Na Sobrevivência, a morte encerra a partida sem essa penalidade.</li>
               <li>O progresso é salvo sozinho neste navegador. Em Configurações você pode exportar um arquivo de backup, importá-lo em outro aparelho ou excluir o salvamento.</li>
             </ul>
           </div>

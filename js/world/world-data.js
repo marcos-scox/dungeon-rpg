@@ -7,6 +7,12 @@ export const SURVIVAL_CONFIG = {
   flowWindow: 72,
   visionTiles: 18,
   prepSeconds: 30,
+  waveSeconds: 45,
+  spawnMinPath: 12,
+  spawnMaxPath: 20,
+  spawnInterval: 2.5,
+  minSpawnInterval: 0.9,
+  maxEnemies: 50,
 };
 
 export const REALMS = {

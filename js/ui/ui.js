@@ -21,7 +21,7 @@ export class UI {
     this.g = game; this.cache = {}; this.sel = null; this.helpOpen = false; this.dialogOpen = false; this.toastLast = {};
     this.selClass = 'warrior'; this.selRace = 'troll'; this.skillEls = [];
     this.el = {};
-    for (const id of ['hud-bag', 'hp-fill', 'hp-text', 'mp-fill', 'mp-text', 'xp-fill', 'hud-level', 'hud-gold', 'hud-points', 'buffs', 'enemy-count', 'prompt', 'boss-bar', 'boss-fill', 'boss-name', 'boss-text', 'tb-interact', 'tb-hp', 'tb-mp', 'tb-dodge']) this.el[id] = $(id);
+    for (const id of ['hud-bag', 'hp-fill', 'hp-text', 'mp-fill', 'mp-text', 'xp-fill', 'hud-level', 'hud-gold', 'hud-points', 'buffs', 'enemy-count', 'survival-hud', 'survival-phase', 'survival-time', 'survival-kills', 'survival-score', 'survival-record', 'prompt', 'boss-bar', 'boss-fill', 'boss-name', 'boss-text', 'tb-interact', 'tb-hp', 'tb-mp', 'tb-dodge']) this.el[id] = $(id);
     this.bind();
   }
   bind() {
@@ -82,6 +82,8 @@ export class UI {
     on('p-menu', () => g.quitToMenu());
     on('d-retry', () => { this.hideScreens(); g.retryAfterDeath(); });
     on('d-camp', () => { this.hideScreens(); g.enterCamp(); });
+    on('survival-result-retry', () => { this.hideScreens(); g.startSurvival(); });
+    on('survival-result-camp', () => { this.hideScreens(); g.enterCamp(); });
     on('v-continue', () => $('scr-victory').classList.add('hidden'));
     on('h-close', () => this.hideHelp());
     on('inv-close', () => this.closeModal());
@@ -107,7 +109,7 @@ export class UI {
     $('hero-name').addEventListener('keydown', e => { if (e.key === 'Enter') $('c-start').click(); });
     $('char-name-input').addEventListener('keydown', e => { if (e.key === 'Enter') this.saveNameEdit(); else if (e.key === 'Escape') this.cancelNameEdit(); });
   }
-  hideScreens() { for (const id of ['scr-menu', 'scr-class', 'scr-chars', 'scr-camp', 'scr-dungeons', 'scr-survival-prep', 'scr-pause', 'scr-death', 'scr-victory']) $(id).classList.add('hidden'); if (this.settingsOpen) this.hideSettings(); }
+  hideScreens() { for (const id of ['scr-menu', 'scr-class', 'scr-chars', 'scr-camp', 'scr-dungeons', 'scr-survival-prep', 'scr-pause', 'scr-death', 'scr-survival-results', 'scr-victory']) $(id).classList.add('hidden'); if (this.settingsOpen) this.hideSettings(); }
   hideHud() { $('hud').classList.add('hidden'); $('touch').classList.add('hidden'); this.bossBar(null); }
   // ---------------------------------------------------------------- mensagens
   toast(msg, type) {

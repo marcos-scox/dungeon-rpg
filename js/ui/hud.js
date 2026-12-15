@@ -3,7 +3,7 @@
  */
 import { xpForLevel } from '../character/attributes.js';
 import { SKILLS } from '../character/skills.js';
-import { $, clamp, fmt } from '../core/utils.js';
+import { $, clamp, fmt, fmtTime } from '../core/utils.js';
 import { paintIcon } from './icons.js';
 
 // métodos de UI definidos neste módulo (instalados na classe com mixin())
@@ -18,6 +18,7 @@ export const hudMethods = {
     $('hud-name').textContent = p.name; $('hud-class').textContent = `${p.R.name} ${p.C.name}`;
     $('loc-name').textContent = g.mode === 'survival' ? g.dungeon.realm(Math.floor(p.x / 32), Math.floor(p.y / 32)).name : g.def.name;
     $('loc-floor').textContent = g.mode === 'survival' ? 'Mundo aberto · Explore os reinos' : ((g.def.endless ? `Andar ${g.run.floor}` : `Andar ${g.run.floor}/${g.def.floors}`) + ` · Perigo ${g.danger}`);
+    $('survival-hud').classList.toggle('hidden', g.mode !== 'survival');
     this.bossBar(null);
   },
   setupSkillbar() {
@@ -83,6 +84,17 @@ export const hudMethods = {
     set('buffs', E.buffs, 'html', buffs);
     let alive = 0; for (const e of g.enemies) if (!e.dead) alive++;
     set('ec', E['enemy-count'], 'text', String(alive));
+    const survival = g.mode === 'survival' && g.survivalRun ? g.survivalRun : null;
+    tog('survival-hud', E['survival-hud'], 'hidden', !survival);
+    if (survival) {
+      const prep = survival.prepRemaining > 0;
+      set('locfloor', $('loc-floor'), 'text', prep ? `Preparação · ${fmtTime(Math.ceil(survival.prepRemaining))}` : `Onda ${survival.wave} · Mundo aberto`);
+      set('survphase', E['survival-phase'], 'text', prep ? 'Preparação' : `Onda ${survival.wave}`);
+      set('survtime', E['survival-time'], 'text', fmtTime(Math.floor(survival.elapsed)));
+      set('survkills', E['survival-kills'], 'text', fmt(survival.kills));
+      set('survscore', E['survival-score'], 'text', fmt(survival.score));
+      set('survrecord', E['survival-record'], 'text', `Recorde ${fmt(g.progress.survival ? g.progress.survival.bestScore : 0)} pts`);
+    }
     for (const s of this.skillEls) {
       const max = s.racial ? s.S.cd : s.S.cd * (1 - p.cdr), k = clamp(p.cds[s.i] / max, 0, 1);
       set('cd' + s.root.id, s.cd, 'height', (k * 100).toFixed(1) + '%');

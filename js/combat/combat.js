@@ -45,6 +45,7 @@ export const combatMethods = {
     if (e.dead) return;
     e.dead = true; e.hp = 0;
     this.stats.kills++; if (e.elite) this.stats.elites++;
+    if (this.mode === 'survival' && this.survivalRun && !this.survivalRun.ended) this.survivalRun.kills++;
     this.player.addXp(e.xp);
     this.addText(e.x, e.y - 34, '+' + e.xp + ' XP', '#c9a2ff', 11);
     this.blood(e.x, e.y - 6, e.def.blood || '#8a1a1a', e.isBoss ? 50 : 16);

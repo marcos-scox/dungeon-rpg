@@ -106,6 +106,15 @@ python -m http.server 8000
 8. Exportar um personagem e importar em uma janela anônima.
 9. Testar no celular, ou no modo de dispositivo do navegador, nas orientações retrato e paisagem.
 
+### Verificações específicas da Fase 2 — Sobrevivência
+
+- Confirmar preparação de 30 segundos, progressão de ondas, pontuação e tela de resultado; o spawn deve usar caminhos caminháveis a 12–20 tiles e nunca exceder 50 inimigos vivos (`SURVIVAL_CONFIG`).
+- Parado junto a uma margem de rio sem ponte, observar spawns por pelo menos uma onda: nenhum inimigo deve aparecer na margem oposta; em pontes e caminhos conectados, os tiles válidos seguem a distância do BFS em janela.
+- Com cerca de 50 inimigos e CPU throttling 4×, medir FPS no Chromium e inspecionar que o cap é mantido.
+- Morrer na Sobrevivência com uma expedição suspensa: não deve chamar a tela de morte das masmorras, remover ouro, limpar `run` ou alterar `floorState`.
+- Exportar/importar um save da Fase 1 sem `progress.survival`: deve carregar com recordes zerados; um save novo deve persistir e restaurar `progress.survival`.
+- Testar HUD da partida e tela de resultado em celular, retrato e paisagem, sem conteúdo fora da viewport.
+
 ## Pendências conhecidas
 
 - Algumas funções ainda são longas e podem ser divididas com cuidado no futuro:

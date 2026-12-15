@@ -49,6 +49,10 @@ Cada nível dá 3 pontos de atributo, distribuídos na tela do personagem. O ní
 - O **Pergaminho de Retorno** leva você ao acampamento sem perder o andar, e dá para retomar depois.
 - Ao **morrer**, você perde 20% do ouro e a masmorra recomeça do primeiro andar. Nível e itens são mantidos.
 
+## Sobrevivência
+
+Na Sobrevivência, caminhe pelos quatro reinos durante os 30 segundos de preparação. Depois começam ondas contínuas: inimigos aparecem em terrenos caminháveis entre 12 e 20 passos de caminho, e nunca do outro lado de um rio sem uma rota livre. Há no máximo 50 inimigos vivos ao mesmo tempo. A HUD mostra a onda, o tempo, eliminações e pontos; ao morrer, a tela de resultado registra seus recordes. A morte neste modo não retira ouro nem altera uma expedição de masmorra suspensa.
+
 ## Atlas e neblina de guerra
 
 Tudo o que você vê fica registrado no Atlas: salas, corredores, portas, baús, passagens secretas, pontos de interesse e chefes derrotados. O desenho de cada andar é guardado na primeira visita e nunca muda, mesmo depois de morrer ou de começar uma nova expedição. O Atlas também abre no acampamento e lista todas as regiões descobertas.
