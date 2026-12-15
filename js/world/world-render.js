@@ -92,8 +92,8 @@ export function drawWorldMinimap(g, size, game, big = false) {
   const sourceY = big ? 0 : clamp(Math.floor(py - span / 2), 0, D.H - span);
   g.clearRect(0, 0, size, size); g.fillStyle = '#080910'; g.fillRect(0, 0, size, size);
   g.imageSmoothingEnabled = false;
-  // A máscara incremental limita o minimapa; o mapa grande ainda será restrito à exploração no bloco de mecânica.
-  const image = big ? cache.baseCanvas : cache.exploredCanvas;
+  // Os dois mapas usam a máscara incremental; o atlas grande só revela tiles explorados nesta partida.
+  const image = cache.exploredCanvas;
   const sourceW = big ? D.W : span, sourceH = big ? D.H : span;
   const scale = big ? size / D.W : size / span;
   g.drawImage(image, sourceX, sourceY, sourceW, sourceH, 0, 0, sourceW * scale, sourceH * scale);

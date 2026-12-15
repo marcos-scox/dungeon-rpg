@@ -9,6 +9,10 @@ export const SURVIVAL_CONFIG = {
   minimapViewTiles: 56,
   prepSeconds: 30,
   waveSeconds: 45,
+  waveBaseEnemies: 8,
+  waveEnemiesPerWave: 2,
+  waveIntermissionSeconds: 10,
+  championEveryWaves: 5,
   spawnMinPath: 12,
   spawnMaxPath: 20,
   spawnInterval: 2.5,
@@ -18,7 +22,14 @@ export const SURVIVAL_CONFIG = {
   dangerPerHeroLevel: 0.55,
   dangerPerRealm: 1.25,
   dangerPerWave: 0.35,
+  scorePerKill: 25,
+  scorePerRealmDanger: 0.5,
+  lootPerRealmDanger: 0.2,
 };
+
+export function survivalRealmMultiplier(realmDanger) {
+  return 1 + Math.max(0, Number(realmDanger) || 0) * SURVIVAL_CONFIG.scorePerRealmDanger;
+}
 
 export const REALMS = {
   crossroads: { id: 'crossroads', name: 'Encruzilhada dos Exilados', danger: 0, light: '218,190,155', ground: '#5a4d48', accent: '#d8b57b', desc: 'A praça segura onde quatro estradas se encontram.' },

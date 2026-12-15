@@ -13,7 +13,7 @@ export const mapScreenMethods = {
     if (g.mode === 'survival' && g.dungeon) {
       $('map-title').textContent = 'Mundo de Umbra'; sel.innerHTML = '<option>Mundo aberto — quatro reinos</option>';
       drawWorldMinimap(cv.getContext('2d'), cv.width, g, true);
-      $('map-stats').innerHTML = '<b>Quatro reinos</b> · Encruzilhada · Altavento · Maréluz · Velhapedra · Ignara<br><span class="muted">O mapa mostra estradas, rios, pontes, lava e sua posição atual.</span>';
+      $('map-stats').innerHTML = '<b>Quatro reinos</b> · Encruzilhada · Altavento · Maréluz · Velhapedra · Ignara<br><span class="muted">O mapa mostra apenas o terreno explorado nesta partida, além da sua posição atual.</span>';
       return;
     }
     if (g.state === 'play') g.syncDiscovery();

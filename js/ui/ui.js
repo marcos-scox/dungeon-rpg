@@ -21,7 +21,7 @@ export class UI {
     this.g = game; this.cache = {}; this.sel = null; this.helpOpen = false; this.dialogOpen = false; this.toastLast = {};
     this.selClass = 'warrior'; this.selRace = 'troll'; this.skillEls = [];
     this.el = {};
-    for (const id of ['hud-bag', 'hp-fill', 'hp-text', 'mp-fill', 'mp-text', 'xp-fill', 'hud-level', 'hud-gold', 'hud-points', 'buffs', 'enemy-count', 'survival-hud', 'survival-phase', 'survival-time', 'survival-kills', 'survival-score', 'survival-record', 'prompt', 'boss-bar', 'boss-fill', 'boss-name', 'boss-text', 'tb-interact', 'tb-hp', 'tb-mp', 'tb-dodge']) this.el[id] = $(id);
+    for (const id of ['hud-bag', 'hp-fill', 'hp-text', 'mp-fill', 'mp-text', 'xp-fill', 'hud-level', 'hud-gold', 'hud-points', 'buffs', 'enemy-count', 'survival-hud', 'survival-phase', 'survival-time', 'survival-kills', 'survival-score', 'survival-multiplier', 'survival-record', 'prompt', 'boss-bar', 'boss-fill', 'boss-name', 'boss-text', 'tb-interact', 'tb-hp', 'tb-mp', 'tb-dodge']) this.el[id] = $(id);
     this.bind();
   }
   bind() {

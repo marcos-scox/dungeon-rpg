@@ -3,6 +3,7 @@
  */
 import { TAU, chance, dist, pick, rand, randi } from '../core/utils.js';
 import { CONSUMABLE, makeConsumable, makeEquipment, rollRarity } from './items.js';
+import { SURVIVAL_CONFIG } from '../world/world-data.js';
 
 // métodos de Game definidos neste módulo (instalados na classe com mixin())
 export const lootMethods = {
@@ -15,7 +16,9 @@ export const lootMethods = {
   // ------------------------------------------------------------ loot
   pickSpecial() { return pick(['return_scroll', 'return_scroll', 'fury_elixir', 'fury_elixir', 'reveal_scroll', 'reveal_scroll', 'tome']); },
   dropLoot(x, y, src) {
-    const d = src.danger, p = this.player, gm = 1 + 0.3 * (d - 1), items = [];
+    const d = src.danger, p = this.player;
+    const realmBonus = this.mode === 'survival' && Number.isFinite(src.realmDanger) ? 1 + Math.max(0, src.realmDanger) * SURVIVAL_CONFIG.lootPerRealmDanger : 1;
+    const gm = (1 + 0.3 * (d - 1)) * realmBonus, items = [];
     const eq = (bonus, slot, cls) => items.push(makeEquipment(d + randi(-1, 1), rollRarity(d, bonus), slot || null, cls || (chance(0.65) ? p.cls : null)));
     const gold = (a, b) => this.spawnGold(x, y, Math.max(1, Math.round(rand(a, b) * gm)));
     const potion = () => makeConsumable(chance(0.62) ? 'hp_potion' : 'mp_potion');
