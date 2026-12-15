@@ -1,6 +1,6 @@
 import { DIRS8, clamp } from '../core/utils.js';
 import { TS } from '../dungeon/tiles.js';
-import { REALMS, SURVIVAL_CONFIG, WORLD_SEED } from './world-data.js';
+import { REALMS, SANCTUARY_TILES, SURVIVAL_CONFIG, WORLD_SEED } from './world-data.js';
 import { generateWorld, WORLD_TILE } from './world-generator.js';
 
 const REALM_IDS = ['crossroads', 'air', 'water', 'earth', 'fire'];
@@ -12,6 +12,7 @@ export class OpenWorld {
     this.tiles = this.terrain; this.locked = new Uint8Array(this.W * this.H); this.explored = new Uint8Array(this.W * this.H);
     this.visible = new Uint32Array(this.W * this.H); this.stamp = 1; this.flow = new Int16Array(this.W * this.H).fill(-1); this.queue = new Int32Array((SURVIVAL_CONFIG.flowWindow + 1) ** 2);
     this.exploredTiles = [];
+    this.sanctuaries = REALM_IDS.map(id => { const tile = SANCTUARY_TILES[id]; return { id, x: (tile.x + 0.5) * TS, y: (tile.y + 0.5) * TS, name: 'Santuário de ' + REALMS[id].name }; });
     this.doors = []; this.chests = []; this.torches = []; this.spawns = []; this.secrets = []; this.stairs = null; this.portal = null; this.rooms = [];
     this.minimapDirty = true; this.rev = 0; this.chunkCache = new Map(); this.chunkCacheLimit = 96; this.startRoom = null; this.prerender();
   }

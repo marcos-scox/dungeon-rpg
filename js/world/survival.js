@@ -14,6 +14,18 @@ const ENEMIES_BY_THREAT = {
   5: ['orc', 'demon', 'knight'],
 };
 const ELEMENTAL_LABELS = { air: 'Aéreo', water: 'Maré', earth: 'Rúnico', fire: 'Ígneo' };
+const CREATURES = {
+  air: { sprite: 'harpy', name: 'Harpia das Correntes', eliteName: 'Harpia Anciã' },
+  water: { sprite: 'tideSpirit', name: 'Espírito da Maré', eliteName: 'Espírito Abissal' },
+  earth: { sprite: 'stoneGolem', name: 'Golem de Pedra', eliteName: 'Colosso Rúnico' },
+  fire: { sprite: 'salamander', name: 'Salamandra Ígnea', eliteName: 'Salamandra Magmática' },
+};
+const GUARDIANS = {
+  air: { name: 'Aeral, a Harpia do Vendaval', sprite: 'harpy', base: 'demon' },
+  water: { name: 'Náyade, Espírito da Maré', sprite: 'tideSpirit', base: 'skeleton' },
+  earth: { name: 'Gor-Mol, o Golem de Pedra', sprite: 'stoneGolem', base: 'orc' },
+  fire: { name: 'Ssar, a Salamandra de Magma', sprite: 'salamander', base: 'demon' },
+};
 
 export function survivalScore(run) {
   const killScore = Number.isFinite(run.killScore) ? run.killScore : (run.kills || 0) * SURVIVAL_CONFIG.scorePerKill;
@@ -59,7 +71,58 @@ export const survivalMethods = {
     if (run.currentRealmId === realm.id) return;
     run.currentRealmId = realm.id;
     const multiplier = survivalRealmMultiplier(realm.danger).toFixed(1).replace('.', ',');
+    this.realmTransition = { name: realm.name, accent: realm.accent, t: 2.5, max: 2.5 };
     this.ui.banner(realm.name, `Perigo ${realm.danger} · Recompensas ×${multiplier}`);
+    this.sound.play('teleport');
+  },
+
+  guardianForRealm(id) { return GUARDIANS[id] || null; },
+
+  activateSanctuary(shrine) {
+    const run = this.survivalRun, player = this.player;
+    if (this.mode !== 'survival' || !run || !shrine || run.sanctuaries[shrine.id]) return false;
+    if (shrine.id !== 'crossroads' && !run.guardiansDefeated[shrine.id]) {
+      if (this.survivalGuardian && !this.survivalGuardian.dead) { this.toast('Derrote o Guardião ativo antes de despertar outro.', 'warn'); return false; }
+      return this.spawnSurvivalGuardian(shrine);
+    }
+    run.sanctuaries[shrine.id] = true;
+    player.hp = Math.min(player.maxHp, player.hp + Math.ceil(player.maxHp * .45));
+    player.mp = Math.min(player.maxMp, player.mp + Math.ceil(player.maxMp * .45));
+    player.st.poison = 0; player.st.slow = 0;
+    this.sound.play('levelup'); this.spawnFx(shrine.x, shrine.y, '#ffe39b'); this.shake(3);
+    this.toast(`Santuário de ${shrine.name.replace('Santuário de ', '')} ativado: vida e mana restauradas.`, 'good');
+    this.save('survival-sanctuary', true);
+    return true;
+  },
+
+  spawnSurvivalGuardian(shrine) {
+    const run = this.survivalRun, spec = GUARDIANS[shrine.id];
+    if (!spec || !run || this.enemies.filter(e => !e.dead).length >= SURVIVAL_CONFIG.maxEnemies) {
+      this.toast('O campo está cheio; derrote inimigos antes de invocar o Guardião.', 'warn'); return false;
+    }
+    const realm = this.dungeon.realm(Math.floor(shrine.x / TS), Math.floor(shrine.y / TS));
+    const danger = survivalDanger(this.player.level, realm.danger, Math.max(1, run.wave || 1));
+    const enemy = new Enemy(this, spec.base, shrine.x + 58, shrine.y, danger, true, null);
+    enemy.def = { ...enemy.def, sprite: spec.sprite, name: spec.name, eliteName: spec.name };
+    enemy.name = spec.name; enemy.type = 'guardian-' + shrine.id; enemy.element = null;
+    enemy.isGuardian = true; enemy.guardianRealm = shrine.id; enemy.maxHp = Math.round(enemy.maxHp * 3.2); enemy.hp = enemy.maxHp;
+    enemy.dmg = Math.round(enemy.dmg * 1.35); enemy.armor += 6; enemy.scale *= 1.35; enemy.r *= 1.25;
+    enemy.xp = Math.round(enemy.xp * 4); enemy.alerted = true; enemy.active = true; enemy.noLoot = false;
+    const spot = this.findSpotAround(enemy.x, enemy.y, enemy.r); if (spot) { enemy.x = spot.x; enemy.y = spot.y; enemy.home = { ...spot }; }
+    this.enemies.push(enemy); this.survivalGuardian = enemy; this.interactable = null;
+    this.ui.bossBar(enemy); this.sound.play('boss'); this.shake(6); this.spawnFx(enemy.x, enemy.y, realm.accent);
+    this.toast(`${spec.name} protege o santuário!`, 'boss'); this.save('survival-guardian', true);
+    return true;
+  },
+
+  defeatSurvivalGuardian(enemy) {
+    const run = this.survivalRun, id = enemy.guardianRealm;
+    if (!run || !id) return;
+    run.guardiansDefeated[id] = true;
+    if (this.survivalGuardian === enemy) this.survivalGuardian = null;
+    this.ui.bossBar(null); this.shake(9); this.explosionFx(enemy.x, enemy.y, 80, '#ffe39b');
+    this.toast(`Guardião derrotado. O Santuário de ${this.dungeon.realm(Math.floor(enemy.x / TS), Math.floor(enemy.y / TS)).name} pode ser ativado.`, 'good');
+    this.save('survival-guardian', true);
   },
 
   startSurvivalWave(wave) {
@@ -160,7 +223,12 @@ export const survivalMethods = {
       const elite = champion || Math.random() < eliteChance;
       const element = realm.id === 'crossroads' ? null : realm.id;
       const enemy = new Enemy(this, type, candidate.x, candidate.y, danger, elite, element);
-      if (element) enemy.name = `${ELEMENTAL_LABELS[element]} ${enemy.name}`;
+      if (element && CREATURES[element]) {
+        const creature = CREATURES[element];
+        enemy.def = { ...enemy.def, sprite: creature.sprite, name: creature.name, eliteName: creature.eliteName };
+        enemy.name = elite ? creature.eliteName : creature.name;
+        enemy.element = null;
+      } else if (element) enemy.name = `${ELEMENTAL_LABELS[element]} ${enemy.name}`;
       enemy.survivalWave = run.wave || 1;
       enemy.survivalRealmId = realm.id;
       enemy.survivalRealmDanger = realm.danger;
@@ -191,6 +259,7 @@ export const survivalMethods = {
     this.progress.survival = record;
     this.lastSurvival = { elapsed: Math.floor(run.elapsed), activeElapsed: Math.floor(run.activeElapsed), wave: run.wave, kills: run.kills, score: run.score, spawned: run.spawned || 0, expired: run.expired || 0, by: this.killedBy || 'as trevas', record };
     this.state = 'dead'; this.paused = false; this.modal = null; this.interactable = null;
+    this.survivalGuardian = null; this.ui.bossBar(null);
     this.ui.closeModal(true); this.ui.showSurvivalResults(this.lastSurvival);
     this.save('survival-result', true);
     return true;

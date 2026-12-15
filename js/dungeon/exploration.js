@@ -151,6 +151,7 @@ export const explorationMethods = {
     if (it.type === 'chest') this.openChest(it.obj);
     else if (it.type === 'stairs') this.nextFloor();
     else if (it.type === 'portal') this.usePortal();
+    else if (it.type === 'sanctuary') this.activateSanctuary(it.obj);
   },
   findInteract() {
     const p = this.player, D = this.dungeon; let best = null, bd = 46;
@@ -158,6 +159,13 @@ export const explorationMethods = {
       for (const c of D.chests) if (!c.open) { const d = dist(p.x, p.y, c.x, c.y); if (d < bd) { bd = d; best = { type: 'chest', obj: c, label: c.ornate ? 'Abrir baú ornamentado' : 'Abrir baú' }; } }
       if (D.stairs) { const d = dist(p.x, p.y, D.stairs.x, D.stairs.y); if (d < 42 && d < bd) { bd = d; best = { type: 'stairs', label: 'Descer as escadas' }; } }
       if (D.portal) { const d = dist(p.x, p.y, D.portal.x, D.portal.y); if (d < 46 && d < bd) { bd = d; best = { type: 'portal', label: D.portal.toCamp ? 'Atravessar o portal (voltar ao acampamento)' : 'Atravessar o portal (próximo andar)' }; } }
+      if (D.isOpenWorld && this.mode === 'survival' && this.survivalRun) for (const shrine of D.sanctuaries) {
+        if (this.survivalRun.sanctuaries[shrine.id]) continue;
+        const d = dist(p.x, p.y, shrine.x, shrine.y);
+        if (d >= 60 || d >= bd) continue;
+        const cleared = !!this.survivalRun.guardiansDefeated[shrine.id], central = shrine.id === 'crossroads';
+        bd = d; best = { type: 'sanctuary', obj: shrine, label: central ? 'Usar Santuário da Encruzilhada' : cleared ? `Ativar Santuário de ${shrine.name.replace('Santuário de ', '')}` : `Desafiar Guardião · ${this.guardianForRealm(shrine.id).name}` };
+      }
     }
     this.interactable = best;
   },

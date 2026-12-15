@@ -37,6 +37,7 @@ export const rendererMethods = {
       this.drawFloatingTexts(g, inView);
       g.imageSmoothingEnabled = true;
       g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      this.drawRealmTransition(g);
       this.drawIndicators(g, cx, cy);
       this.drawDamageVignette(g);
       if (live) { this.mmT = (this.mmT || 0) + dt; if (this.mmT > 0.1) { this.mmT = 0; this.drawMinimap(this.mmctx, this.mm.width, false); } }
@@ -99,6 +100,15 @@ export const rendererMethods = {
       g.strokeStyle = 'rgba(0,0,0,0.85)'; g.lineWidth = 3; g.strokeText(tx.txt, tx.x, tx.y); g.fillStyle = tx.c; g.fillText(tx.txt, tx.x, tx.y);
     }
     g.restore();
+  },
+  drawRealmTransition(g) {
+    const r = this.realmTransition; if (!r || this.mode !== 'survival') return;
+    const k = clamp(r.t / r.max, 0, 1), a = k * .72, W = this.cssW, H = this.cssH;
+    g.save(); g.globalAlpha = a; g.strokeStyle = r.accent; g.lineWidth = 5;
+    g.strokeRect(3, 3, W - 6, H - 6); g.globalAlpha = a * .18; g.fillStyle = r.accent;
+    g.fillRect(0, 0, W, 5); g.fillRect(0, H - 5, W, 5); g.fillRect(0, 0, 5, H); g.fillRect(W - 5, 0, 5, H);
+    g.globalAlpha = a; g.textAlign = 'center'; g.font = 'bold 16px Georgia,serif'; g.fillStyle = '#fff1cd';
+    g.shadowColor = '#000'; g.shadowBlur = 5; g.fillText(r.name, W / 2, 34); g.restore();
   },
   drawDamageVignette(g) {
     const p = this.player;

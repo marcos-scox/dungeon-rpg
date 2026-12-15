@@ -189,6 +189,34 @@ export const SPR = {
     fs(g, boss ? '#c9b6e9' : '#9a9fb0'); g.beginPath(); g.moveTo(-1.6, -4); g.lineTo(-1.6, -24); g.lineTo(0, -27); g.lineTo(1.6, -24); g.lineTo(1.6, -4); g.closePath(); g.fill();
     g.restore(); g.restore();
   },
+  harpy(g, e, t) {
+    const flap = Math.sin(t * 9) * 5, walk = e.moving ? Math.sin(t * 13) * 2 : 0;
+    shadow(g, 12, 6); g.save(); g.scale(e.face, 1);
+    fs(g, '#315d74'); g.beginPath(); g.moveTo(-4, -8); g.quadraticCurveTo(-18, -20 - flap, -23, -6); g.quadraticCurveTo(-14, -3, -6, 2); g.moveTo(4, -8); g.quadraticCurveTo(18, -20 + flap, 23, -6); g.quadraticCurveTo(14, -3, 6, 2); g.fill();
+    fs(g, '#8dbcc0'); ell(g, 0, -3, 7, 12); fs(g, '#557b8c'); tri(g, -5, 3, 5, 3, 0, 12 + walk);
+    fs(g, '#e0bd7a'); circ(g, 0, -14, 6.2); fs(g, '#6e5140'); tri(g, -3, -19, -9, -25, -2, -21); tri(g, 3, -19, 9, -25, 2, -21);
+    fs(g, '#efc84a'); tri(g, 3, -14, 11, -12, 3, -10); fs(g, '#172126'); circ(g, 2, -15, 1.1);
+    ss(g, '#d5c28e', 2); ln(g, -3, 6, -6, 13 + walk); ln(g, 3, 6, 6, 13 - walk); g.restore();
+  },
+  tideSpirit(g, e, t) {
+    const bob = Math.sin(t * 4) * 2; shadow(g, 12, 6); g.save(); g.translate(0, bob);
+    g.globalAlpha = .82; fs(g, '#247f89'); g.beginPath(); g.moveTo(-10, -7); g.quadraticCurveTo(-15, -20, 0, -22); g.quadraticCurveTo(15, -20, 10, -7); g.lineTo(8, 5); g.quadraticCurveTo(13, 12, 8, 16); g.quadraticCurveTo(2, 10, 0, 16); g.quadraticCurveTo(-4, 10, -10, 16); g.quadraticCurveTo(-14, 9, -8, 3); g.closePath(); g.fill();
+    g.globalAlpha = 1; fs(g, '#b6fff0'); g.beginPath(); g.arc(0, -12, 6, Math.PI, 0); g.fill(); fs(g, '#163d4b'); circ(g, -2.5, -12, 1); circ(g, 2.5, -12, 1);
+    g.strokeStyle = '#a4fff0'; g.lineWidth = 1.4; g.beginPath(); g.arc(-11, -1, 3, 0, Math.PI * 1.8); g.arc(11, -9, 2, .2, Math.PI * 1.8); g.stroke(); g.restore();
+  },
+  stoneGolem(g, e, t) {
+    const step = e.moving ? Math.sin(t * 8) * 2 : 0; shadow(g, 17, 7); g.save(); g.scale(e.face, 1);
+    fs(g, '#514d49'); g.fillRect(-12, -10, 24, 19); fs(g, '#706b60'); g.fillRect(-10, -19, 20, 13); fs(g, '#60594e'); g.fillRect(-14, -8, 7, 16); g.fillRect(7, -8, 7, 16);
+    fs(g, '#48433f'); g.fillRect(-10, 7, 7, 8 + step); g.fillRect(3, 7, 7, 8 - step); fs(g, '#817a6c'); g.fillRect(-7, 11 + step, 7, 2); g.fillRect(3, 11 - step, 7, 2);
+    fs(g, '#a48345'); g.beginPath(); g.moveTo(-10, -18); g.lineTo(-7, -26); g.lineTo(-2, -21); g.lineTo(3, -27); g.lineTo(8, -19); g.closePath(); g.fill();
+    g.strokeStyle = '#d6ad56'; g.lineWidth = 2; g.beginPath(); g.moveTo(-5, -15); g.lineTo(-2, -11); g.lineTo(2, -14); g.lineTo(5, -9); g.stroke(); fs(g, '#ffe486'); circ(g, -4, -16, 1.5); circ(g, 4, -16, 1.5); g.restore();
+  },
+  salamander(g, e, t) {
+    const sway = Math.sin(t * 6) * 2, step = e.moving ? Math.sin(t * 12) * 2 : 0; shadow(g, 16, 6); g.save(); g.scale(e.face, 1);
+    fs(g, '#923b2a'); g.beginPath(); g.moveTo(-12, -3); g.quadraticCurveTo(-20, 1 + sway, -23, 8); g.quadraticCurveTo(-15, 10, -9, 5); g.lineTo(8, 7); g.quadraticCurveTo(15, 3, 12, -5); g.quadraticCurveTo(2, -12, -12, -3); g.fill();
+    fs(g, '#e26935'); ell(g, 0, -2, 10, 7); ell(g, 9, -9, 7, 6); fs(g, '#ffd06a'); tri(g, -7, -8, -5, -19 - sway, -1, -9); tri(g, 0, -8, 5, -21 + sway, 6, -7); tri(g, 7, -8, 13, -16, 10, -5);
+    fs(g, '#f5c35c'); circ(g, 11, -10, 1.5); fs(g, '#251c17'); circ(g, 11.5, -10, .7); ss(g, '#632c26', 2); ln(g, -5, 3, -7, 9 + step); ln(g, 6, 3, 8, 9 - step); g.restore();
+  },
 };
 
 const ELEMENTAL_PALETTES = {
