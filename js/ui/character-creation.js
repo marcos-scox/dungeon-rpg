@@ -6,12 +6,17 @@ import { Player } from '../character/player.js';
 import { RACES, RACE_ORDER, RACIALS, raceModsText } from '../character/races.js';
 import { SKILLS } from '../character/skills.js';
 import { $, esc } from '../core/utils.js';
+import { preloadHeroSprites } from '../render/hero-sprite.js';
 import { paintIcon } from './icons.js';
 
 // métodos de UI definidos neste módulo (instalados na classe com mixin())
 export const creationMethods = {
   showClassSelect(auto) {
     this.hideScreens(); this.buildCreate();
+    if (!this.spritePreloadStarted) {
+      this.spritePreloadStarted = true;
+      preloadHeroSprites(() => { if (!$('scr-class').classList.contains('hidden')) this.buildCreate(); });
+    }
     $('class-hint').classList.toggle('hidden', !auto);
     $('scr-class').classList.remove('hidden');
   },

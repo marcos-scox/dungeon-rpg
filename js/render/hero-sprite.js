@@ -35,14 +35,25 @@ function getSheet(race, cls) {
   let entry = cache.get(key);
   if (!entry) {
     const image = new Image();
-    entry = { image, ready: false, failed: false };
+    entry = { image, ready: false, failed: false, listeners: [] };
     image.decoding = 'async';
-    image.onload = () => { entry.ready = true; };
-    image.onerror = () => { entry.failed = true; };
+    image.onload = () => { entry.ready = true; entry.listeners.splice(0).forEach(fn => fn(entry)); };
+    image.onerror = () => { entry.failed = true; entry.listeners.splice(0).forEach(fn => fn(entry)); };
     image.src = src;
     cache.set(key, entry);
   }
   return entry;
+}
+
+// Pré-carrega todas as combinações para telas de seleção não exibirem o fallback
+// procedural antes de os sprites de referência terminarem de carregar.
+export function preloadHeroSprites(onReady) {
+  const entries = Object.keys(GENERATED).map(key => getSheet(...key.split('/')));
+  const pending = entries.filter(entry => !entry.ready && !entry.failed);
+  if (!pending.length) { if (onReady) onReady(); return; }
+  let remaining = pending.length, called = false;
+  const done = () => { remaining--; if (!remaining && !called) { called = true; if (onReady) onReady(); } };
+  pending.forEach(entry => entry.listeners.push(done));
 }
 
 // A arte está ordenada como frente, lado esquerdo, costas, lado direito.

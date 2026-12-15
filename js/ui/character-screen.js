@@ -14,7 +14,11 @@ export const characterScreenMethods = {
   renderCharacter() {
     const g = this.g, p = g.player; if (!p) return;
     this.drawPortrait($('char-portrait'), p.cls, 0, p.race);
-    $('char-id').innerHTML = `<div style="font-size:19px;color:var(--gold2)">${esc(p.name)}</div><div class="muted">${p.R.name} ${p.C.name} · Nível ${p.level}</div><div class="small muted">Raça: ${raceModsText(p.R).join(', ')}</div><div class="small muted">Experiência: ${fmt(p.xp)} / ${fmt(xpForLevel(p.level))}</div>`;
+    $('char-name').textContent = p.name;
+    $('char-name-input').value = p.name;
+    $('char-name-editor').classList.add('hidden');
+    $('char-name-error').textContent = '';
+    $('char-id-meta').innerHTML = `<div class="muted">${p.R.name} ${p.C.name} · Nível ${p.level}</div><div class="small muted">Raça: ${raceModsText(p.R).join(', ')}</div><div class="small muted">Experiência: ${fmt(p.xp)} / ${fmt(xpForLevel(p.level))}</div>`;
     const at = $('char-attrs'); at.innerHTML = '';
     for (const k of ['str', 'def', 'int', 'agi']) {
       const row = document.createElement('div'); row.className = 'attr'; const eq = p.raw[k] - p.base[k], rm = p.R.mods[k] || 0;
@@ -47,5 +51,22 @@ export const characterScreenMethods = {
     $('ach-count').textContent = `${got.size}/${ACHIEVEMENTS.length}`;
     $('char-ach').innerHTML = ACHIEVEMENTS.map(a => { const at = got.get(a.id); return `<div class="ach ${at ? 'on' : ''}" title="${esc(a.desc)}"><div class="an2">${at ? '★' : '☆'} ${esc(a.name)}</div><div class="ad2">${esc(a.desc)}${at ? ` · ${new Date(at).toLocaleDateString('pt-BR')}` : ''}</div></div>`; }).join('');
     $('char-records').innerHTML = [['Inimigos derrotados', fmt(s.kills)], ['Campeões derrotados', fmt(s.elites)], ['Chefes derrotados', s.bosses], ['Baús abertos', s.chests], ['Ouro coletado', '◆ ' + fmt(s.gold)], ['Mortes', s.deaths], ['Tempo de jogo', fmtTime(s.time)]].map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('');
+  },
+  beginNameEdit() {
+    const p = this.g.player; if (!p) return;
+    const input = $('char-name-input'); input.value = p.name; $('char-name-error').textContent = '';
+    $('char-name-editor').classList.remove('hidden'); input.focus(); input.select();
+  },
+  cancelNameEdit() { $('char-name-editor').classList.add('hidden'); $('char-name-error').textContent = ''; },
+  saveNameEdit() {
+    const g = this.g, p = g.player; if (!p) return;
+    const name = $('char-name-input').value.trim(), error = $('char-name-error');
+    if (!name) { error.textContent = 'Digite um nome para o herói.'; return; }
+    if (name.length > 24) { error.textContent = 'O nome pode ter no máximo 24 caracteres.'; return; }
+    p.name = name;
+    this.cancelNameEdit(); this.renderCharacter();
+    if ($('hud-name')) $('hud-name').textContent = name;
+    if (g.state === 'camp') this.renderCamp();
+    g.save('character', true);
   },
 };

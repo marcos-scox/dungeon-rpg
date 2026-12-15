@@ -83,6 +83,9 @@ export class UI {
     on('h-close', () => this.hideHelp());
     on('inv-close', () => this.closeModal());
     on('char-close', () => this.closeModal());
+    on('char-name-edit', () => this.beginNameEdit());
+    on('char-name-save', () => this.saveNameEdit());
+    on('char-name-cancel', () => this.cancelNameEdit());
     on('map-close', () => this.closeModal());
     on('inv-sort', () => { g.player.bag.sort(); this.renderInventory(); g.save('inventory'); });
     on('btn-inv', () => this.toggleModal('inv'));
@@ -99,6 +102,7 @@ export class UI {
       el.addEventListener('dblclick', () => { if (g.player.unequip(el.dataset.slot)) { this.sel = null; this.renderInventory(); g.save(); } });
     });
     $('hero-name').addEventListener('keydown', e => { if (e.key === 'Enter') $('c-start').click(); });
+    $('char-name-input').addEventListener('keydown', e => { if (e.key === 'Enter') this.saveNameEdit(); else if (e.key === 'Escape') this.cancelNameEdit(); });
   }
   hideScreens() { for (const id of ['scr-menu', 'scr-class', 'scr-chars', 'scr-camp', 'scr-dungeons', 'scr-pause', 'scr-death', 'scr-victory']) $(id).classList.add('hidden'); if (this.settingsOpen) this.hideSettings(); }
   hideHud() { $('hud').classList.add('hidden'); $('touch').classList.add('hidden'); this.bossBar(null); }
