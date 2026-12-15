@@ -64,6 +64,7 @@ export const menuMethods = {
   // ---------------------------------------------------------------- acampamento
   showCamp() { this.hideScreens(); this.hideHud(); $('scr-camp').classList.remove('hidden'); $('camp-mode-modal').classList.add('hidden'); this.closeModal(true); },
   showDungeonMode() { this.hideScreens(); this.hideHud(); $('scr-dungeons').classList.remove('hidden'); $('camp-mode-modal').classList.add('hidden'); this.closeModal(true); this.renderCamp(); },
+  showSurvivalPrep() { this.hideScreens(); this.hideHud(); $('scr-survival-prep').classList.remove('hidden'); $('camp-mode-modal').classList.add('hidden'); this.closeModal(true); },
   renderCamp() {
     const g = this.g, p = g.player, prog = g.progress; if (!p) return;
     const xpMax = xpForLevel(p.level), xpPct = Math.max(0, Math.min(100, p.xp / xpMax * 100));

@@ -3,12 +3,19 @@
  */
 import { $, esc } from '../core/utils.js';
 import { DUNGEONS } from '../dungeon/dungeons.js';
+import { drawWorldMinimap } from '../world/world-render.js';
 
 // métodos de UI definidos neste módulo (instalados na classe com mixin())
 export const mapScreenMethods = {
   // atlas: todas as regiões já descobertas, inclusive as de outras masmorras e de visitas anteriores
   renderMap() {
     const g = this.g, cv = $('bigmap'), sel = $('map-region');
+    if (g.mode === 'survival' && g.dungeon) {
+      $('map-title').textContent = 'Mundo de Umbra'; sel.innerHTML = '<option>Mundo aberto — quatro reinos</option>';
+      drawWorldMinimap(cv.getContext('2d'), cv.width, g, true);
+      $('map-stats').innerHTML = '<b>Quatro reinos</b> · Encruzilhada · Altavento · Maréluz · Velhapedra · Ignara<br><span class="muted">O mapa mostra estradas, rios, pontes, lava e sua posição atual.</span>';
+      return;
+    }
     if (g.state === 'play') g.syncDiscovery();
     const keys = Object.keys(g.atlas).sort((a, b) => { const [da, fa] = a.split(':').map(Number), [db, fb] = b.split(':').map(Number); return da - db || fa - fb; });
     if (!keys.length) { $('map-title').textContent = 'Atlas'; sel.innerHTML = ''; $('map-stats').textContent = 'Nenhuma região descoberta ainda.'; g.drawAtlas(cv.getContext('2d'), cv.width, null); return; }

@@ -10,6 +10,7 @@ import { DUNGEONS } from '../dungeon/dungeons.js';
 import { generateMarket } from '../economy/shop-generator.js';
 import { makeConsumable, makeEquipment } from '../inventory/items.js';
 import { newCharId } from '../persistence/save-format.js';
+import { OpenWorld } from '../world/world.js';
 
 // métodos de Game definidos neste módulo (instalados na classe com mixin())
 export const sessionMethods = {
@@ -39,14 +40,14 @@ export const sessionMethods = {
     const r = this.checkProgress(true);
     this.saves.requestPersistence();
     // volta para onde o herói estava: dentro da masmorra ou no acampamento (com a expedição pronta para retomar)
-    const inDungeon = s.world.location.area === 'dungeon';
+    const inDungeon = s.world.location.area === 'dungeon' && s.world.location.mode !== 'survival';
     if (this.run && !DUNGEONS[this.run.dungeon]) { this.run = null; this.floorState = null; }
     if (this.run && inDungeon) this.loadFloor(); else this.enterCamp();
     if (r.ach || r.quests) this.toast(`Progresso sincronizado: ${r.ach} conquista(s) e ${r.quests} missão(ões) registradas a partir da sua aventura.`, 'good');
   },
   enterCamp() {
     this.syncDiscovery();
-    this.state = 'camp'; this.paused = false; this.modal = null; this.dungeon = null; this.clearWorld();
+    this.state = 'camp'; this.mode = null; this.paused = false; this.modal = null; this.dungeon = null; this.clearWorld();
     const p = this.player; p.dead = false; p.hp = p.maxHp; p.mp = p.maxMp; p.st.poison = 0; p.st.slow = 0; p.dash = p.dodge = null;
     if (!this.market) { this.market = generateMarket(p); this.marketPerf = performance.now(); }
     this.input.releaseAll();
@@ -56,6 +57,18 @@ export const sessionMethods = {
     if (!this.player || di > this.progress.unlocked || this.transitioning) return;
     this.run = { dungeon: di, floor: 1, seed: this.worldSeed }; this.floorState = null;   // mesmo mapa a cada expedição
     this.transition(() => this.loadFloor());
+  },
+  startSurvival() {
+    if (!this.player || this.transitioning) return false;
+    this.run = null; this.floorState = null; this.mode = 'survival'; this.danger = 0;
+    this.dungeon = new OpenWorld(); this.def = { name: 'Encruzilhada dos Exilados', endless: true, floors: 0 };
+    this.player.dead = false; this.player.hp = this.player.maxHp; this.player.mp = this.player.maxMp;
+    this.player.x = this.dungeon.start.x; this.player.y = this.dungeon.start.y; this.player.aim = 0;
+    this.state = 'play'; this.paused = false; this.modal = null;
+    this.cam.x = this.player.x - this.viewW / 2; this.cam.y = this.player.y - this.viewH / 2;
+    this.dungeon.computeFOV(Math.floor(this.player.x / 32), Math.floor(this.player.y / 32));
+    this.ui.showGame(); this.toast('A Encruzilhada está silenciosa. Explore livremente — as ondas serão ativadas em breve.', 'good');
+    this.save('survival-start', true); return true;
   },
   resumeRun() { if (this.run) this.transition(() => this.loadFloor()); },
   nextFloor() {

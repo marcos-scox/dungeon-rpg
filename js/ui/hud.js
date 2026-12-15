@@ -16,8 +16,8 @@ export const hudMethods = {
     const g = this.g, p = g.player;
     this.drawPortrait($('portrait'), p.cls, 0, p.race);
     $('hud-name').textContent = p.name; $('hud-class').textContent = `${p.R.name} ${p.C.name}`;
-    $('loc-name').textContent = g.def.name;
-    $('loc-floor').textContent = (g.def.endless ? `Andar ${g.run.floor}` : `Andar ${g.run.floor}/${g.def.floors}`) + ` · Perigo ${g.danger}`;
+    $('loc-name').textContent = g.mode === 'survival' ? g.dungeon.realm(Math.floor(p.x / 32), Math.floor(p.y / 32)).name : g.def.name;
+    $('loc-floor').textContent = g.mode === 'survival' ? 'Mundo aberto · Explore os reinos' : ((g.def.endless ? `Andar ${g.run.floor}` : `Andar ${g.run.floor}/${g.def.floors}`) + ` · Perigo ${g.danger}`);
     this.bossBar(null);
   },
   setupSkillbar() {

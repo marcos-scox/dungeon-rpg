@@ -35,7 +35,7 @@ export class Game {
     this.state = 'menu'; this.paused = false; this.modal = null; this.time = 0; this.realTime = 0;
     this.cam = { x: 0, y: 0 }; this.shakeA = 0; this.hurtFlash = 0;
     this.clearWorld();
-    this.player = null; this.dungeon = null; this.run = null; this.progress = defaultProgress(); this.stats = defaultStats();
+    this.player = null; this.dungeon = null; this.mode = null; this.run = null; this.progress = defaultProgress(); this.stats = defaultStats();
     this.market = null; this.marketPerf = performance.now(); this.embers = []; this.interactable = null;
     this.quests = {}; this.achievements = []; this.floorState = null;
     this.atlas = {}; this.atlasDirty = new Set(); this.atlasRev = {}; this.worldSeed = newWorldSeed();

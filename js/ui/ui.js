@@ -53,6 +53,9 @@ export class UI {
     on('camp-play', () => { $('camp-mode-modal').classList.remove('hidden'); });
     on('camp-mode-close', () => { $('camp-mode-modal').classList.add('hidden'); });
     on('mode-dungeons', () => this.showDungeonMode());
+    on('mode-survival', () => this.showSurvivalPrep());
+    on('survival-back-lobby', () => this.showCamp());
+    on('survival-start', () => { this.hideScreens(); this.g.startSurvival(); });
     on('dungeon-back-lobby', () => this.showCamp());
     document.querySelectorAll('.camp-nav-btn').forEach(btn => btn.addEventListener('click', () => {
       document.querySelectorAll('.camp-nav-btn').forEach(other => other.classList.remove('active'));
@@ -104,7 +107,7 @@ export class UI {
     $('hero-name').addEventListener('keydown', e => { if (e.key === 'Enter') $('c-start').click(); });
     $('char-name-input').addEventListener('keydown', e => { if (e.key === 'Enter') this.saveNameEdit(); else if (e.key === 'Escape') this.cancelNameEdit(); });
   }
-  hideScreens() { for (const id of ['scr-menu', 'scr-class', 'scr-chars', 'scr-camp', 'scr-dungeons', 'scr-pause', 'scr-death', 'scr-victory']) $(id).classList.add('hidden'); if (this.settingsOpen) this.hideSettings(); }
+  hideScreens() { for (const id of ['scr-menu', 'scr-class', 'scr-chars', 'scr-camp', 'scr-dungeons', 'scr-survival-prep', 'scr-pause', 'scr-death', 'scr-victory']) $(id).classList.add('hidden'); if (this.settingsOpen) this.hideSettings(); }
   hideHud() { $('hud').classList.add('hidden'); $('touch').classList.add('hidden'); this.bossBar(null); }
   // ---------------------------------------------------------------- mensagens
   toast(msg, type) {

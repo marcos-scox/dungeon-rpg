@@ -6,6 +6,7 @@ import { TILE, TS, isWallTile } from '../dungeon/tiles.js';
 import { circ, ln, tri } from './draw-utils.js';
 import { drawChest, drawDoor, drawGround, drawPortal, drawStairs, drawTorch } from './dungeon-render.js';
 import { drawHero } from './hero-sprite.js';
+import { drawWorldMinimap, renderOpenWorld } from '../world/world-render.js';
 
 // métodos de Game definidos neste módulo (instalados na classe com mixin())
 export const rendererMethods = {
@@ -30,6 +31,15 @@ export const rendererMethods = {
     g.fillStyle = '#000'; g.fillRect(0, 0, this.cv.width, this.cv.height);
     g.setTransform(z, 0, 0, z, -cx * z, -cy * z);
     g.imageSmoothingEnabled = false;
+    if (D.isOpenWorld) {
+      renderOpenWorld(this, g, cx, cy, z);
+      g.imageSmoothingEnabled = true;
+      g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      this.drawIndicators(g, cx, cy);
+      if (live) { this.mmT = (this.mmT || 0) + dt; if (this.mmT > 0.1) { this.mmT = 0; this.drawMinimap(this.mmctx, this.mm.width, false); } }
+      else if (!this.mmFor) this.drawMinimap(this.mmctx, this.mm.width, false);
+      return;
+    }
     const x0 = Math.max(0, Math.floor(cx / TS) - 1), y0 = Math.max(0, Math.floor(cy / TS) - 1);
     const x1 = Math.min(D.W - 1, Math.ceil((cx + this.viewW) / TS) + 1), y1 = Math.min(D.H - 1, Math.ceil((cy + this.viewH) / TS) + 1);
     const sw = (x1 - x0 + 1) * TS, sh = (y1 - y0 + 1) * TS;
@@ -207,6 +217,7 @@ export const rendererMethods = {
   },
   drawMinimap(g, size, big) {
     const D = this.dungeon; if (!D) return;
+    if (D.isOpenWorld) { drawWorldMinimap(g, size, this, big); return; }
     const s = size / D.W;
     if (big || D.minimapDirty || this.mmFor !== D || this.mmDirty) {
       const b = big ? document.createElement('canvas') : this.mmBase, bg = b.getContext('2d');

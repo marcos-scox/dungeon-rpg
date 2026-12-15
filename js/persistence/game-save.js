@@ -31,7 +31,7 @@ export const gameSaveMethods = {
         return { unlocked: this.progress.unlocked, bosses: this.progress.bosses, endlessBest: this.progress.endlessBest, victory: !!this.progress.victory, quests: this.quests, stats: st, market: this.marketForSave() };
       }
       case 'world': {
-        const inDungeon = this.state === 'play' && !!this.dungeon && !!this.run;
+        const inDungeon = this.state === 'play' && !!this.dungeon && !!this.run && this.mode !== 'survival';
         const ex = inDungeon ? this.captureFloor() : (this.run ? this.floorState : null);
         const location = inDungeon ? { area: 'dungeon', x: Math.round(p.x), y: Math.round(p.y) } : { area: this.state === 'menu' ? 'menu' : 'camp' };
         return { run: this.run, location, exploration: ex || null, worldSeed: this.worldSeed };
