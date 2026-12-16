@@ -80,6 +80,7 @@ export const explorationMethods = {
   // entradas do atlas alteradas desde a última gravação (usado pelo SaveManager)
   atlasChanges() {
     this.syncDiscovery();
+    if (this.mode === 'survival' && this.dungeon?.isOpenWorld && this.atlas['survival:world']) this.atlas['survival:world'] = this.dungeon.savedExplorationEntry();
     const out = {}; for (const k of this.atlasDirty) if (this.atlas[k]) out[k] = this.atlas[k];
     return out;
   },
@@ -148,7 +149,8 @@ export const explorationMethods = {
   interact() {
     if (!this.canAct() || !this.interactable) return;
     const it = this.interactable; this.interactable = null;
-    if (it.type === 'chest') this.openChest(it.obj);
+    if (it.type === 'cartographer') this.activateCartographer(it.obj);
+    else if (it.type === 'chest') this.openChest(it.obj);
     else if (it.type === 'stairs') this.nextFloor();
     else if (it.type === 'portal') this.usePortal();
     else if (it.type === 'sanctuary') this.activateSanctuary(it.obj);
@@ -159,6 +161,9 @@ export const explorationMethods = {
       for (const c of D.chests) if (!c.open) { const d = dist(p.x, p.y, c.x, c.y); if (d < bd) { bd = d; best = { type: 'chest', obj: c, label: c.ornate ? 'Abrir baú ornamentado' : 'Abrir baú' }; } }
       if (D.stairs) { const d = dist(p.x, p.y, D.stairs.x, D.stairs.y); if (d < 42 && d < bd) { bd = d; best = { type: 'stairs', label: 'Descer as escadas' }; } }
       if (D.portal) { const d = dist(p.x, p.y, D.portal.x, D.portal.y); if (d < 46 && d < bd) { bd = d; best = { type: 'portal', label: D.portal.toCamp ? 'Atravessar o portal (voltar ao acampamento)' : 'Atravessar o portal (próximo andar)' }; } }
+      if (D.isOpenWorld && this.mode === 'survival' && this.survivalRun) for (const lm of D.landmarks || []) {
+        if (D.landmarkState.has(lm.id)) continue; const d = dist(p.x, p.y, lm.x, lm.y); if (d < 55 && d < bd) { bd = d; best = { type: 'cartographer', obj: lm, label: 'Registrar no Marco do Cartógrafo' }; }
+      }
       if (D.isOpenWorld && this.mode === 'survival' && this.survivalRun) for (const shrine of D.sanctuaries) {
         if (this.survivalRun.sanctuaries[shrine.id]) continue;
         const d = dist(p.x, p.y, shrine.x, shrine.y);
@@ -168,6 +173,11 @@ export const explorationMethods = {
       }
     }
     this.interactable = best;
+  },
+  activateCartographer(mark) {
+    const D = this.dungeon; if (!D || !mark || D.landmarkState.has(mark.id)) return;
+    D.landmarkState.add(mark.id); D.savedExplored.set(D.explored); this.atlas['survival:world'] = D.savedExplorationEntry(); this.atlasDirty.add('survival:world');
+    D.rev++; this.sound.play('rare'); this.shake(3); this.toast('Mapa salvo no Marco do Cartógrafo.', 'good'); this.save('survival-landmark', true);
   },
   openChest(c) {
     c.open = true; this.dungeon.rev++; this.stats.chests++; this.sound.play('chest'); this.shake(3);

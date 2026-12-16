@@ -1,6 +1,7 @@
 import { DIRS8, clamp } from '../core/utils.js';
 import { TS } from '../dungeon/tiles.js';
-import { REALMS, SANCTUARY_TILES, SURVIVAL_CONFIG, WORLD_SEED } from './world-data.js';
+import { REALMS, SANCTUARY_TILES, SURVIVAL_CONFIG, WORLD_LAYOUT_VERSION, WORLD_SEED } from './world-data.js';
+import { packBits, unpackBits } from '../core/encoding.js';
 import { generateWorld, WORLD_TILE } from './world-generator.js';
 
 const REALM_IDS = ['crossroads', 'air', 'water', 'earth', 'fire'];
@@ -11,7 +12,7 @@ export class OpenWorld {
     this.isOpenWorld = true; this.seed = seed >>> 0; this.chunkSize = SURVIVAL_CONFIG.chunkSize; this.theme = { dark: '0,0,0', light: '218,190,155' };
     this.tiles = this.terrain; this.locked = new Uint8Array(this.W * this.H); this.explored = new Uint8Array(this.W * this.H);
     this.visible = new Uint32Array(this.W * this.H); this.stamp = 1; this.flow = new Int16Array(this.W * this.H).fill(-1); this.queue = new Int32Array((SURVIVAL_CONFIG.flowWindow + 1) ** 2);
-    this.exploredTiles = [];
+    this.exploredTiles = []; this.savedExplored = new Uint8Array(this.W * this.H); this.landmarks = this.landmarks || []; this.landmarkState = new Set();
     this.sanctuaries = REALM_IDS.map(id => { const tile = SANCTUARY_TILES[id]; return { id, x: (tile.x + 0.5) * TS, y: (tile.y + 0.5) * TS, name: 'Santuário de ' + REALMS[id].name }; });
     this.doors = []; this.chests = []; this.torches = []; this.spawns = []; this.secrets = []; this.stairs = null; this.portal = null; this.rooms = [];
     this.minimapDirty = true; this.rev = 0; this.chunkCache = new Map(); this.chunkCacheLimit = 96; this.startRoom = null; this.prerender();
@@ -71,5 +72,15 @@ export class OpenWorld {
   realm(tx, ty) { return REALMS[this.realmAt(tx, ty)]; }
   pois() { return REALM_IDS.map(id => { const r = this.regionCenter(id); return { id: 'heart:' + id, tx: r.x, ty: r.y, name: 'Santuário de ' + REALMS[id].name }; }); }
   regionCenter(id) { const c = { crossroads: [192, 192], air: [192, 64], water: [64, 192], earth: [320, 192], fire: [192, 320] }[id] || [192, 192]; return { x: c[0], y: c[1] }; }
+
+  loadSavedExploration(entry) {
+    if (!entry || entry.worldSeed !== this.seed || entry.layoutVersion !== WORLD_LAYOUT_VERSION) return false;
+    const bits = unpackBits(entry.packBits, this.explored.length); if (!bits) return false;
+    this.savedExplored.set(bits); this.explored.set(bits); this.exploredTiles = [];
+    for (let i = 0; i < bits.length; i++) if (bits[i]) this.exploredTiles.push(i);
+    this.landmarkState = new Set(Array.isArray(entry.landmarks) ? entry.landmarks : []); this.minimapDirty = true; return true;
+  }
+  savedExplorationEntry() { return { key: 'survival:world', worldSeed: this.seed, layoutVersion: WORLD_LAYOUT_VERSION, packBits: packBits(this.savedExplored), landmarks: Array.from(this.landmarkState).slice(0, 64) }; }
+
   prerender() {}
 }

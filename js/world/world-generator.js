@@ -376,9 +376,18 @@ export function generateWorld(seed = WORLD_SEED) {
 
   const connectivityRepairs = connectWalkableAreas(terrain, regions, propBlocks, W, H, cx, cy);
   const lavaBridgeCount = terrain.reduce((count, tile, i) => count + (lavaBeforeRoutes[i] === WORLD_TILE.LAVA && tile === WORLD_TILE.BRIDGE ? 1 : 0), 0);
+  // Marcos do Cartógrafo: posições estáveis, fora de lava e sempre sobre uma célula caminhável.
+  const landmarkSeeds = [['crossroads', 179, 192, 'crossroads-1'], ['air', 180, 64, 'air-1'], ['air', 204, 64, 'air-2'], ['air', 192, 82, 'air-3'], ['water', 64, 180, 'water-1'], ['water', 64, 204, 'water-2'], ['water', 82, 192, 'water-3'], ['earth', 302, 192, 'earth-1'], ['earth', 320, 174, 'earth-2'], ['earth', 338, 192, 'earth-3'], ['fire', 180, 320, 'fire-1'], ['fire', 204, 320, 'fire-2'], ['fire', 192, 302, 'fire-3']];
+  const landmarks = landmarkSeeds.map(([realm, x0, y0, id]) => {
+    let x = x0, y = y0;
+    for (let r = 0; r < 12 && (terrain[y * W + x] === WORLD_TILE.LAVA || terrain[y * W + x] === WORLD_TILE.VOID || terrain[y * W + x] === WORLD_TILE.WATER || propBlocks[y * W + x]); r++) { x = x0 + ((r * 3) % 5) - 2; y = y0 + ((r * 5) % 5) - 2; }
+    if (terrain[y * W + x] === WORLD_TILE.LAVA || terrain[y * W + x] === WORLD_TILE.VOID || terrain[y * W + x] === WORLD_TILE.WATER || propBlocks[y * W + x]) { x = cx; y = cy; }
+    const prop = addProp('cartographer-mark', x, y, 1, 1, { realm, allowPath: true });
+    return { id, realm, tx: x, ty: y, x: (x + .5) * 32, y: (y + .5) * 32, prop };
+  });
 
   return {
-    W, H, terrain, regions, transitions, props, propBlocks, lowPropsByChunk, propsByChunk, highProps, highPropsByChunk, craters,
+    W, H, terrain, regions, transitions, props, propBlocks, lowPropsByChunk, propsByChunk, highProps, highPropsByChunk, craters, landmarks,
     seed: seed >>> 0, start: { x: (cx + 0.5) * 32, y: (cy + 0.5) * 32 }, statueCount: statues, ruinCount, connectivityRepairs, lavaBridgeCount, lavaRoadCount,
     statueFragmentCount: props.filter(p => ['fallen-statue-head', 'armless-statue-torso', 'pedestal-foot'].includes(p.type)).length,
   };

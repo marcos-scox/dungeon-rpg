@@ -9,6 +9,10 @@ import { collectSurvivalSpawnCandidates } from '../js/world/survival.js';
 
 const WINDOW_W = 40, WINDOW_H = 24, SAMPLE_COUNT = 200;
 const world = new OpenWorld(WORLD_SEED);
+const landmarkCounts = Object.fromEntries(REALM_ORDER.map(id => [id, 0]));
+if (!Array.isArray(world.landmarks) || world.landmarks.length !== 13) throw new Error(`Marcos do Cartógrafo inválidos: ${world.landmarks?.length || 0}`);
+for (const lm of world.landmarks) { const i = world.idx(lm.tx, lm.ty); landmarkCounts[lm.realm]++; if (world.isLavaTile(lm.tx, lm.ty) || !world.walkableFor(lm.tx, lm.ty)) throw new Error(`Marco bloqueado ou em lava: ${lm.id}`); }
+if (landmarkCounts.crossroads !== 1 || REALM_ORDER.slice(1).some(id => landmarkCounts[id] !== 3)) throw new Error(`Distribuição de marcos inválida: ${JSON.stringify(landmarkCounts)}`);
 const total = world.W * world.H, reachable = new Uint8Array(total), queue = new Int32Array(total);
 const startX = Math.floor(world.start.x / 32), startY = Math.floor(world.start.y / 32);
 const start = world.idx(startX, startY);
@@ -28,6 +32,7 @@ while (head < tail) {
     reachable[next] = 1; queue[tail++] = next;
   }
 }
+for (const lm of world.landmarks) if (!reachable[world.idx(lm.tx, lm.ty)]) throw new Error(`Marco inalcançável: ${lm.id}`);
 
 const walkableByRealm = Object.fromEntries(REALM_ORDER.map(id => [id, { walkable: 0, reachable: 0, tiles: 0 }]));
 const disconnected = [];

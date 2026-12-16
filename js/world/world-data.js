@@ -1,5 +1,6 @@
 /* Dados estáveis do mundo aberto e números ajustáveis do modo. */
 export const WORLD_SEED = 0xC0A5EED;
+export const WORLD_LAYOUT_VERSION = 2;
 export const SURVIVAL_CONFIG = {
   width: 384,
   height: 384,

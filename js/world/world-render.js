@@ -227,6 +227,9 @@ function drawTallProp(g, p, t) {
   const shadow = () => { g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(w * 0.52, h - 4, w * 0.48, Math.max(4, w * 0.13), 0, 0, Math.PI * 2); g.fill(); };
   shadow();
   switch (p.type) {
+    case 'cartographer-mark': {
+      const pulse = .6 + Math.sin(t * 3 + p.seed * .001) * .2; g.globalCompositeOperation = 'lighter'; g.globalAlpha = .18 * pulse; g.fillStyle = '#8de8ff'; g.beginPath(); g.arc(w / 2, h * .45, 20, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; g.fillStyle = '#253548'; g.fillRect(w * .25, h * .55, w * .5, h * .28); g.strokeStyle = '#b8f5ff'; g.lineWidth = 2; g.strokeRect(w * .3, h * .2, w * .4, h * .42); g.fillStyle = '#e8fbff'; g.fillRect(w * .43, h * .3, w * .14, h * .06); g.globalCompositeOperation = 'source-over'; break;
+    }
     case 'sanctuary': {
       const colors = { crossroads: '#f0d49a', air: '#a8f2ff', water: '#74ead5', earth: '#e3be77', fire: '#ff9a53' };
       const color = colors[p.realm] || '#f0d49a', pulse = .65 + Math.sin(t * 2.4 + p.seed * .001) * .18, cx = w / 2;
@@ -427,6 +430,8 @@ export function drawWorldMinimap(g, size, game, big = false) {
   g.clearRect(0, 0, size, size); g.fillStyle = '#080910'; g.fillRect(0, 0, size, size); g.imageSmoothingEnabled = false;
   const sourceW = big ? D.W : span, sourceH = big ? D.H : span, scale = big ? size / D.W : size / span;
   g.drawImage(cache.exploredCanvas, sourceX, sourceY, sourceW, sourceH, 0, 0, sourceW * scale, sourceH * scale);
+  // A borda azul marca o perímetro do conhecimento persistente; áreas recentes ficam mais claras.
+  g.save(); g.globalAlpha = .9; for (const lm of (D.landmarks || [])) { const lx = (lm.tx - sourceX) * scale, ly = (lm.ty - sourceY) * scale; g.fillStyle = D.landmarkState?.has(lm.id) ? '#7fdfff' : '#fff0a6'; g.beginPath(); g.arc(lx, ly, Math.max(2, scale * 1.2), 0, Math.PI * 2); g.fill(); } for (const sh of (D.sanctuaries || [])) { const sx = (sh.x / TS - sourceX) * scale, sy = (sh.y / TS - sourceY) * scale; g.fillStyle = '#d89cff'; g.beginPath(); g.arc(sx, sy, Math.max(2, scale * 1), 0, Math.PI * 2); g.fill(); } g.restore();
   const markerX = (px - sourceX) * scale, markerY = (py - sourceY) * scale;
   g.save(); g.beginPath(); g.rect(0, 0, size, size); g.clip(); g.fillStyle = '#fff'; g.beginPath(); g.arc(markerX, markerY, Math.max(2, scale * 0.8), 0, Math.PI * 2); g.fill();
   const camX = (game.cam?.x ?? p.x - game.viewW / 2) / TS, camY = (game.cam?.y ?? p.y - game.viewH / 2) / TS;
