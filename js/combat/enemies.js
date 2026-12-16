@@ -5,6 +5,7 @@ import { TAU, angDiff, chance, dist, rand, rgba } from '../core/utils.js';
 import { circ, ell, ln, setFlash } from '../render/draw-utils.js';
 import { drawElementalVariant, SPR } from '../render/enemy-sprites.js';
 import { SURVIVAL_CONFIG } from '../world/world-data.js';
+import { updateSurvivalAbility } from './enemy-abilities.js';
 
 export const ENEMIES = {
   goblin: { id: 'goblin', name: 'Goblin', eliteName: 'Goblin Campeão', sprite: 'goblin', hp: 26, dmg: 6, speed: 118, armor: 2, xp: 9, gold: [2, 7], r: 10, h: 24, range: 26, atkCd: 0.95, windup: 0.24, aggro: 270, ai: 'melee', blood: '#8a2a1a' },
@@ -66,6 +67,7 @@ export class Enemy {
   update(dt) {
     if (this.dead) return;
     if (!this.tickStatus(dt)) return;
+    if (this.isGuardian) { if (this.guardianUpdate) this.guardianUpdate(dt); return; }
     if (this.isBoss) { this.bossUpdate(dt); return; }
     const g = this.g, p = g.player;
     if (this.stunned) { this.windT = 0; this.leap = null; this.charge = null; this.chargeWind = 0; return; }
@@ -78,6 +80,7 @@ export class Enemy {
     if (d > this.def.aggro * 3.2) { this.alerted = false; return; }
     const spd = this.speed * (this.st.slow > 0 ? 0.5 : 1);
     this.atkT -= dt;
+    if (this.survivalAbility) updateSurvivalAbility(this, dt);
     this['ai_' + this.def.ai](dt, d, spd, p);
   }
   alert() {

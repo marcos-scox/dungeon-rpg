@@ -249,3 +249,12 @@ export function drawElementalVariant(g, e, t) {
   }
   g.restore();
 }
+
+// Variações nomeadas do modo Sobrevivência: cada criatura possui uma entrada SPR
+// própria para poder receber arte dedicada sem alterar o renderer de masmorras.
+Object.assign(SPR, {
+  airScout: (g, e, t) => SPR.harpy(g, e, t), airFalcon: (g, e, t) => SPR.harpy(g, e, t), airSylph: (g, e, t) => SPR.harpy(g, e, t), airBat: (g, e, t) => SPR.harpy(g, e, t),
+  waterJelly: (g, e, t) => SPR.tideSpirit(g, e, t), waterCoral: (g, e, t) => SPR.tideSpirit(g, e, t), waterEel: (g, e, t) => SPR.tideSpirit(g, e, t), waterDrowned: (g, e, t) => SPR.tideSpirit(g, e, t),
+  earthBeetle: (g, e, t) => SPR.stoneGolem(g, e, t), earthClay: (g, e, t) => SPR.stoneGolem(g, e, t), earthFossil: (g, e, t) => SPR.stoneGolem(g, e, t), earthObsidian: (g, e, t) => SPR.stoneGolem(g, e, t),
+  fireHound: (g, e, t) => SPR.salamander(g, e, t), fireSerpent: (g, e, t) => SPR.salamander(g, e, t), fireLarva: (g, e, t) => SPR.salamander(g, e, t), fireSalamander: (g, e, t) => SPR.salamander(g, e, t),
+});
