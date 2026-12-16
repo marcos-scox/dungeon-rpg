@@ -262,3 +262,11 @@ Para inspecionar o jogo, abra o console do navegador e use o objeto `game` (por 
 | Personagens salvos |
 |---|
 | ![Personagens](docs/screenshots/personagens.jpg) |
+
+## Modo Sobrevivência v2
+
+O modo Sobrevivência percorre os cinco territórios do mundo aberto em ondas. A lava causa dano contínuo e queimadura por 2 segundos; inimigos comuns contornam lava, criaturas ígneas são imunes e os spawns usam o fluxo caminhável de 12–20 tiles, com limite configurável de 50 inimigos.
+
+A exploração do mundo é salva somente ao interagir com um **Marco do Cartógrafo**: há um marco na Encruzilhada e três em cada reino. A chave `survival:world` fica no store `atlas`, separada do atlas das masmorras, por personagem, com `packBits`, seed, versão do layout e marcos registrados. A tecla **M** diferencia a área salva da exploração ainda não confirmada.
+
+As ondas também usam variantes elementais com poderes declarativos e avisos visuais. Guardiões de santuário têm padrões de chefe — projéteis em anel, mira, espiral, invocação, impacto, onda de choque, investida, salto, meteoros, teleporte e dash — mas não ocupam o chefe global nem liberam masmorras.
