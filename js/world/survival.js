@@ -2,6 +2,8 @@
  * Rotinas do Modo Sobrevivência: ondas, spawn por distância de fluxo e placar.
  */
 import { Enemy } from '../combat/enemies.js';
+import { Boss } from '../combat/bosses.js';
+import { abilityFor } from '../combat/enemy-abilities.js';
 import { dist } from '../core/utils.js';
 import { TS } from '../dungeon/tiles.js';
 import { SURVIVAL_CONFIG, survivalRealmMultiplier } from './world-data.js';
@@ -15,16 +17,16 @@ const ENEMIES_BY_THREAT = {
 };
 const ELEMENTAL_LABELS = { air: 'Aéreo', water: 'Maré', earth: 'Rúnico', fire: 'Ígneo' };
 const CREATURES = {
-  air: { sprite: 'harpy', name: 'Harpia das Correntes', eliteName: 'Harpia Anciã' },
-  water: { sprite: 'tideSpirit', name: 'Espírito da Maré', eliteName: 'Espírito Abissal' },
-  earth: { sprite: 'stoneGolem', name: 'Golem de Pedra', eliteName: 'Colosso Rúnico' },
-  fire: { sprite: 'salamander', name: 'Salamandra Ígnea', eliteName: 'Salamandra Magmática' },
+  air: [{ sprite: 'airScout', name: 'Harpia das Correntes', eliteName: 'Harpia Anciã' }, { sprite: 'airFalcon', name: 'Falcão de Nuvem', eliteName: 'Falcão Tempestuoso' }, { sprite: 'airSylph', name: 'Sílfide Cortante', eliteName: 'Sílfide Celeste' }, { sprite: 'airBat', name: 'Morcego do Vácuo', eliteName: 'Morcego Astral' }],
+  water: [{ sprite: 'waterJelly', name: 'Espírito da Maré', eliteName: 'Espírito Abissal' }, { sprite: 'waterCoral', name: 'Medusa de Coral', eliteName: 'Medusa Imperial' }, { sprite: 'waterEel', name: 'Enguia Rúnica', eliteName: 'Enguia Leviatã' }, { sprite: 'waterDrowned', name: 'Náufrago das Profundezas', eliteName: 'Náufrago Abissal' }],
+  earth: [{ sprite: 'earthClay', name: 'Golem de Pedra', eliteName: 'Colosso Rúnico' }, { sprite: 'earthBeetle', name: 'Besouro de Granito', eliteName: 'Besouro Titânico' }, { sprite: 'earthObsidian', name: 'Guardião de Barro', eliteName: 'Guardião de Obsidiana' }, { sprite: 'earthFossil', name: 'Mímico Fóssil', eliteName: 'Mímico Ancestral' }],
+  fire: [{ sprite: 'fireSalamander', name: 'Salamandra Ígnea', eliteName: 'Salamandra Magmática' }, { sprite: 'fireHound', name: 'Cão de Cinzas', eliteName: 'Cão Vulcânico' }, { sprite: 'fireSerpent', name: 'Serpente de Brasa', eliteName: 'Serpente Solar' }, { sprite: 'fireLarva', name: 'Larva de Magma', eliteName: 'Larva Primordial' }],
 };
 const GUARDIANS = {
-  air: { name: 'Aeral, a Harpia do Vendaval', sprite: 'harpy', base: 'demon' },
-  water: { name: 'Náyade, Espírito da Maré', sprite: 'tideSpirit', base: 'skeleton' },
-  earth: { name: 'Gor-Mol, o Golem de Pedra', sprite: 'stoneGolem', base: 'orc' },
-  fire: { name: 'Ssar, a Salamandra de Magma', sprite: 'salamander', base: 'demon' },
+  air: { name: 'Aeral, a Harpia do Vendaval', sprite: 'harpy', base: 'demon', patterns: ['ring', 'aimed', 'spiral', 'leap'], shot: 'efire' },
+  water: { name: 'Náyade, Espírito da Maré', sprite: 'tideSpirit', base: 'skeleton', patterns: ['ring', 'aimed', 'shockwave', 'summon:spider'], shot: 'web' },
+  earth: { name: 'Gor-Mol, o Golem de Pedra', sprite: 'stoneGolem', base: 'orc', patterns: ['slam', 'shockwave', 'charge', 'summon:orc'], shot: 'rock' },
+  fire: { name: 'Ssar, a Salamandra de Magma', sprite: 'salamander', base: 'demon', patterns: ['meteors', 'spiral', 'teleport', 'dash'], shot: 'efire' },
 };
 
 export function survivalScore(run) {
@@ -55,7 +57,7 @@ export function collectSurvivalSpawnCandidates(world, px, py) {
   const out = [];
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const distance = world.flow[world.idx(x, y)];
-    if (distance < SURVIVAL_CONFIG.spawnMinPath || distance > SURVIVAL_CONFIG.spawnMaxPath || !world.walkable(x, y)) continue;
+    if (distance < SURVIVAL_CONFIG.spawnMinPath || distance > SURVIVAL_CONFIG.spawnMaxPath || !world.walkable(x, y) || world.isLavaTile(x, y)) continue;
     const sx = (x + 0.5) * TS, sy = (y + 0.5) * TS;
     if (!world.collides(sx, sy, 15)) out.push({ x: sx, y: sy, tx: x, ty: y, distance });
   }
@@ -103,10 +105,17 @@ export const survivalMethods = {
     const realm = this.dungeon.realm(Math.floor(shrine.x / TS), Math.floor(shrine.y / TS));
     const danger = survivalDanger(this.player.level, realm.danger, Math.max(1, run.wave || 1));
     const enemy = new Enemy(this, spec.base, shrine.x + 58, shrine.y, danger, true, null);
-    enemy.def = { ...enemy.def, sprite: spec.sprite, name: spec.name, eliteName: spec.name };
+    enemy.def = { ...enemy.def, sprite: spec.sprite, name: spec.name, eliteName: spec.name, patterns: spec.patterns, shot: spec.shot, pref: 140 };
     enemy.name = spec.name; enemy.type = 'guardian-' + shrine.id; enemy.element = null;
-    enemy.isGuardian = true; enemy.guardianRealm = shrine.id; enemy.maxHp = Math.round(enemy.maxHp * 3.2); enemy.hp = enemy.maxHp;
+    enemy.isGuardian = true; enemy.isBoss = false; enemy.guardianRealm = shrine.id; enemy.maxHp = Math.round(enemy.maxHp * 3.2); enemy.hp = enemy.maxHp;
     enemy.dmg = Math.round(enemy.dmg * 1.35); enemy.armor += 6; enemy.scale *= 1.35; enemy.r *= 1.25;
+    enemy.awake = false; enemy.phase2 = false; enemy.patT = 1.2; enemy.patI = 0; enemy.act = null; enemy.contactT = 0;
+    enemy.room = { x: 2, y: 2, w: this.dungeon.W - 4, h: this.dungeon.H - 4, doors: [] };
+    enemy.inRoom = (x, y, margin = 0) => x > enemy.room.x * TS + margin * TS && x < (enemy.room.x + enemy.room.w) * TS - margin * TS && y > enemy.room.y * TS + margin * TS && y < (enemy.room.y + enemy.room.h) * TS - margin * TS;
+    enemy.clampRoom = () => { enemy.x = Math.max(TS * 2, Math.min((this.dungeon.W - 2) * TS, enemy.x)); enemy.y = Math.max(TS * 2, Math.min((this.dungeon.H - 2) * TS, enemy.y)); };
+    enemy.pattern = name => Boss.prototype.pattern.call(enemy, name);
+    enemy.doCharge = (...args) => Boss.prototype.doCharge.call(enemy, ...args);
+    enemy.guardianUpdate = dt => this.updateSurvivalGuardian(enemy, dt);
     enemy.xp = Math.round(enemy.xp * 4); enemy.alerted = true; enemy.active = true; enemy.noLoot = false;
     const spot = this.findSpotAround(enemy.x, enemy.y, enemy.r); if (spot) { enemy.x = spot.x; enemy.y = spot.y; enemy.home = { ...spot }; }
     this.enemies.push(enemy); this.survivalGuardian = enemy; this.interactable = null;
@@ -115,6 +124,14 @@ export const survivalMethods = {
     return true;
   },
 
+  updateSurvivalGuardian(enemy, dt) {
+    const p = this.player; if (enemy.dead || p.dead) return;
+    if (!enemy.awake) { if (dist(enemy.x, enemy.y, p.x, p.y) < 330 && this.dungeon.los(enemy.x, enemy.y, p.x, p.y)) { enemy.awake = true; this.ui.bossBar(enemy); this.sound.play('boss'); this.toast(enemy.name + ' desperta!', 'boss'); } else return; }
+    if (!enemy.phase2 && enemy.hp < enemy.maxHp * .5) { enemy.phase2 = true; enemy.speed *= 1.2; this.sound.play('boss'); this.shake(10); this.toast(enemy.name + ' entra em fúria!', 'boss'); }
+    if (enemy.act) { enemy.act.t -= dt; if (enemy.act.fn) enemy.act.fn(dt, enemy.act); if (enemy.act.t <= 0 && enemy.act === enemy.act) { const a = enemy.act; enemy.act = null; if (a.end) a.end(); } return; }
+    const d = dist(enemy.x, enemy.y, p.x, p.y); if (d > 170) enemy.chase(dt, enemy.speed, p); else enemy.strafeMove(dt, enemy.speed * .45, p);
+    enemy.patT -= dt; if (enemy.patT <= 0) { const P = enemy.def.patterns || ['ring']; enemy.pattern(P[enemy.patI++ % P.length]); enemy.patT = (enemy.phase2 ? .9 : 1.5); }
+  },
   defeatSurvivalGuardian(enemy) {
     const run = this.survivalRun, id = enemy.guardianRealm;
     if (!run || !id) return;
@@ -224,7 +241,8 @@ export const survivalMethods = {
       const element = realm.id === 'crossroads' ? null : realm.id;
       const enemy = new Enemy(this, type, candidate.x, candidate.y, danger, elite, element);
       if (element && CREATURES[element]) {
-        const creature = CREATURES[element];
+        const creature = CREATURES[element][Math.floor(Math.random() * CREATURES[element].length)];
+        enemy.survivalCreature = creature.name; enemy.survivalAbility = abilityFor(element, run.waveSpawned + Math.floor(Math.random() * 4));
         enemy.def = { ...enemy.def, sprite: creature.sprite, name: creature.name, eliteName: creature.eliteName };
         enemy.name = elite ? creature.eliteName : creature.name;
         enemy.element = null;

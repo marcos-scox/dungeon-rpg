@@ -104,3 +104,11 @@ Exportação em JSON com `formatVersion` 5 e soma de verificação `cyrb53`. A i
 
 - `ui.js` liga os botões e controla telas, painéis e diálogos. Cada tela tem o seu módulo: menus, criação de personagem, configurações, HUD, inventário, personagem, mercado e mapa.
 - `icons.js` desenha os ícones de itens e habilidades em canvas e guarda o resultado em cache como imagem.
+
+## Sobrevivência v2 — mundo, poderes e persistência
+
+`world-data.js` mantém `WORLD_LAYOUT_VERSION` e os limites da atividade. `world-generator.js` cria 13 marcos determinísticos (1 na Encruzilhada e 3 por reino), sempre sem lava e em células caminháveis. `OpenWorld` mantém `explored`, `savedExplored` e `landmarkState`; o mapa salvo só é atualizado pela interação com o marco.
+
+`combat/enemy-abilities.js` contém as declarações de poderes elementais. `survival.js` escolhe variantes e associa um poder por spawn; `enemies.js` só executa esse sistema quando a entidade é uma variante da Sobrevivência. Os Guardiões reutilizam os padrões declarados de `Boss` por composição, com `isGuardian` e atualização própria; não usam `Game.boss`, `wakeBoss` ou `onBossDefeated`.
+
+A entrada `atlas.floors['survival:world']` é validada separadamente com `packBits`, `worldSeed`, `layoutVersion` e IDs de marcos. Saves antigos sem essa entrada continuam válidos. `DB_NAME`, `DB_VERSION` e as stores não mudaram; exportação/importação carregam a entrada junto do atlas, sem colocá-la nas chaves de andares de masmorra.

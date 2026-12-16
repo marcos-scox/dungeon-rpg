@@ -47,6 +47,7 @@ export class Sound {
       case 'arrow': this.noise(0.14, 0.16, 4200, 'highpass', 1800); this.tone(950, 0.07, 'triangle', 0.04, 500); break;
       case 'bolt': this.tone(720, 0.17, 'sine', 0.11, 300); this.tone(1150, 0.11, 'triangle', 0.05, 600); break;
       case 'fire': this.noise(0.4, 0.28, 900, 'lowpass', 220); this.tone(130, 0.3, 'sawtooth', 0.07, 60); break;
+      case 'lava': this.noise(0.22, 0.12, 1100, 'lowpass', 300); this.tone(95, 0.18, 'sine', 0.05, 55); break;
       case 'explode': this.noise(0.55, 0.42, 1300, 'lowpass', 70); this.tone(85, 0.45, 'sine', 0.3, 30); break;
       case 'ice': this.tone(1400, 0.32, 'sine', 0.08, 2300); this.noise(0.38, 0.15, 5200, 'highpass'); this.tone(700, 0.25, 'triangle', 0.05, 1600, 0.05); break;
       case 'zap': for (let i = 0; i < 4; i++) this.noise(0.05, 0.24, 2600 + Math.random() * 3500, 'bandpass', null, i * 0.04); this.tone(60, 0.22, 'sawtooth', 0.1); break;

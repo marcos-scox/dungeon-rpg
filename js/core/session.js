@@ -65,8 +65,10 @@ export const sessionMethods = {
     // A Sobrevivência é uma atividade paralela: preserve a expedição pausada para retomá-la depois.
     this.clearWorld();
     this.mode = 'survival'; this.danger = 0;
-    this.dungeon = new OpenWorld(); this.def = { name: 'Encruzilhada dos Exilados', endless: true, floors: 0 };
+    this.dungeon = new OpenWorld(this.worldSeed); this.def = { name: 'Encruzilhada dos Exilados', endless: true, floors: 0 };
+    this.dungeon.loadSavedExploration(this.atlas && this.atlas['survival:world']);
     this.player.dead = false; this.player.hp = this.player.maxHp; this.player.mp = this.player.maxMp;
+    this.player.st.burn = this.player.st.burnFeedback = this.player.st.burnTextDamage = this.player.st.burnSound = this.player.st.burnParticles = 0;
     this.player.x = this.dungeon.start.x; this.player.y = this.dungeon.start.y; this.player.aim = 0;
     const startTx = Math.floor(this.player.x / TS), startTy = Math.floor(this.player.y / TS);
     this.survivalRun = { elapsed: 0, activeElapsed: 0, phase: 'preparation', prepRemaining: SURVIVAL_CONFIG.prepSeconds, wave: 0, waveCount: 0, waveSpawned: 0, phaseRemaining: 0, intermissionRemaining: 0, kills: 0, killScore: 0, score: 0, spawnTimer: 0, spawned: 0, ended: false, currentRealmId: this.dungeon.realmAt(startTx, startTy), guardiansDefeated: {}, sanctuaries: {} };

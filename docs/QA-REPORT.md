@@ -101,3 +101,23 @@ No teste com 50 inimigos, 1.145 candidatos de spawn ficaram no fluxo BFS de 12 a
 ## Gates finais
 
 `node tools/check-modules.mjs` verificou 66 módulos e não encontrou imports inválidos, exports ausentes ou dependências circulares. `git diff --check` passou sem erros.
+
+## Atualização da PR #3 — Sobrevivência v2
+
+Os commits publicados nesta branch são `288ac11` (Bloco 1 — lava), `f19dd22` (Bloco 2 — marcos e mapa salvo) e `1e4ac34` (Bloco 3 — poderes e Guardiões). A branch remota é `feat/sobrevivencia-v2` e a revisão está na [PR #3](https://github.com/marcos-scox/dungeon-rpg/pull/3).
+
+### Blocos 2 e 3 verificados automaticamente
+
+- `node tools/check-modules.mjs`: 67 módulos, imports válidos e sem ciclos.
+- `node tools/check-lava.mjs`: dano, queimadura, imunidade ígnea e contorno de lava.
+- `node tools/check-world.mjs`: conectividade, pontes, spawns sem lava e 13 marcos (1 + 3 por reino), alcançáveis e fora de bloqueios.
+- `node tools/check-survival-abilities.mjs`: 16 poderes declarativos (4 por reino), padrões de Guardião e isolamento do chefe global.
+- `git diff --check`: sem erros.
+
+### Estado de persistência do mapa
+
+O mapa salvo usa a chave própria `survival:world`, é carregado ao iniciar Sobrevivência, é gravado urgentemente no marco e não inclui exploração posterior ao último marco quando a sessão é descartada. O validador aceita saves antigos sem a entrada e preserva personagens separados. A exportação/importação usa a mesma seção `atlas` sem alterar o banco IndexedDB.
+
+### Pendências honestas
+
+Não foi possível repetir neste ambiente uma captura nova com controle explícito de CPU throttling 4x ou viewport móvel pelo DevTools, nem gerar GIF de poderes. Também não foi executado um percurso manual de todos os padrões de Guardião em navegador; a cobertura disponível é estática/automatizada e a regressão anterior registrada acima. Não houve um arquivo real exportado antes desta branch para importar; o caso legado sintético sem `progress.survival` permanece o que foi verificado. Essas limitações não foram apresentadas como medições realizadas.

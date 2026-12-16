@@ -11,6 +11,7 @@ import { defaultStats, newWorldSeed } from '../core/game-state.js';
 import { clamp, uid } from '../core/utils.js';
 import { DUNGEONS } from '../dungeon/dungeons.js';
 import { LAYOUT_VERSION, TILE, TS } from '../dungeon/tiles.js';
+import { WORLD_LAYOUT_VERSION } from '../world/world-data.js';
 import { MARKET_CONFIG } from '../economy/economy.js';
 import { CONSUMABLE, SLOTS, SLOT_NAME, STAT } from '../inventory/items.js';
 import { GLOBAL_SLOT, LEGACY_SLOT } from './database.js';
@@ -214,6 +215,13 @@ export function validateSnapshot(src, opts) {
       const keys = Object.keys(src.atlas.floors);
       if (keys.length > 5000) err('Atlas do mapa com andares demais');
       else for (const k of keys) {
+        if (k === 'survival:world') {
+          const x = src.atlas.floors[k], ok = isObj(x) && Number.isInteger(x.worldSeed) && x.worldSeed >= 0 && x.worldSeed <= 4294967295 && x.layoutVersion === WORLD_LAYOUT_VERSION && typeof x.packBits === 'string' && x.packBits.length < 40000;
+          const bits = ok ? unpackBits(x.packBits, 384 * 384) : null;
+          if (ok && bits && (!Array.isArray(x.landmarks) || x.landmarks.length <= 64)) out.atlas.floors[k] = { key: k, worldSeed: x.worldSeed, layoutVersion: x.layoutVersion, packBits: x.packBits, landmarks: Array.from(new Set((x.landmarks || []).filter(v => typeof v === 'string' && v.length < 32))).slice(0, 64) };
+          else if (opts && opts.lenientAtlas) W.push('Mapa de sobrevivência danificado ignorado.'); else err('Mapa de sobrevivência inválido.');
+          continue;
+        }
         const local = [];
         const e = validAtlasEntry(k, src.atlas.floors[k], m => local.push(m));
         if (e && !local.length) out.atlas.floors[k] = e;

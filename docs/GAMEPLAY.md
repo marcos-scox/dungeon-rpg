@@ -82,3 +82,9 @@ A tela do personagem mostra as missões (purificar cada masmorra e chegar ao and
 - O progresso é salvo automaticamente neste navegador e o indicador "Progresso salvo" aparece no canto da tela.
 - Em **Configurações → Exportar personagem**, baixe um arquivo de segurança ou leve o personagem para outro aparelho com **Importar**.
 - Limpar os dados do navegador apaga os personagens. Exporte antes.
+
+### Marcos e poderes da Sobrevivência v2
+
+O mapa não é salvo a cada passo. Ao encontrar um Marco do Cartógrafo, pressione **E** para registrar a exploração atual; o registro fica associado somente ao personagem. Morrer, sair ou recarregar descarta a exploração posterior ao último marco, enquanto a área registrada permanece azul no mapa. Os marcos, santuários e a posição do herói aparecem no mapa `M`.
+
+Cada reino possui quatro criaturas elementais com identidade e poder próprio. Os poderes mostram o nome e uma área/linha de aviso antes de causar dano. Nas ondas de campeão, o inimigo recebe o aro dourado e a estrela de campeão; as ondas variam composição e ameaça. Guardiões de santuário são encontros opcionais com padrões de chefe e não alteram a progressão das masmorras.

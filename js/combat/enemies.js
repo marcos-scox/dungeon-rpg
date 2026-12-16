@@ -4,6 +4,8 @@
 import { TAU, angDiff, chance, dist, rand, rgba } from '../core/utils.js';
 import { circ, ell, ln, setFlash } from '../render/draw-utils.js';
 import { drawElementalVariant, SPR } from '../render/enemy-sprites.js';
+import { SURVIVAL_CONFIG } from '../world/world-data.js';
+import { updateSurvivalAbility } from './enemy-abilities.js';
 
 export const ENEMIES = {
   goblin: { id: 'goblin', name: 'Goblin', eliteName: 'Goblin Campeão', sprite: 'goblin', hp: 26, dmg: 6, speed: 118, armor: 2, xp: 9, gold: [2, 7], r: 10, h: 24, range: 26, atkCd: 0.95, windup: 0.24, aggro: 270, ai: 'melee', blood: '#8a2a1a' },
@@ -17,7 +19,7 @@ export const ENEMIES = {
 export class Enemy {
   constructor(game, type, x, y, danger, elite, elementalVariant = null) {
     const D = typeof type === 'string' ? ENEMIES[type] : type;
-    this.g = game; this.def = D; this.type = D.id; this.isBoss = !!D.boss; this.element = elementalVariant;
+    this.g = game; this.def = D; this.type = D.id; this.isBoss = !!D.boss; this.isEnemy = true; this.lavaImmune = elementalVariant === 'fire'; this.element = elementalVariant;
     this.x = x; this.y = y; this.danger = danger; this.elite = !!elite;
     const hm = 1 + 0.35 * (danger - 1), dm = 1 + 0.2 * (danger - 1);
     this.maxHp = Math.round(D.hp * hm * (elite ? 2.6 : 1)); this.hp = this.maxHp;
@@ -44,6 +46,13 @@ export class Enemy {
       if (Math.random() < dt * 14) g.particle(this.x + rand(-8, 8), this.y - rand(0, 18), rand(-8, 8), rand(-60, -30), rand(0.3, 0.6), rand(2, 3.5), chance(0.5) ? '#ff8a2a' : '#ffd24a');
       if (this.st.burnTick >= 0.5) { this.st.burnTick = 0; g.hitEnemy(this, this.st.burnDps * 0.5, { dot: true, color: '#ff9a3a' }); if (this.dead) return false; }
     }
+    const D = g.dungeon;
+    if (D?.isOpenWorld && !this.isBoss && !this.isGuardian && !this.lavaImmune && D.isLavaAt(this.x, this.y)) {
+      const damage = this.maxHp * SURVIVAL_CONFIG.lavaDamagePctPerSecond * dt;
+      this.hp -= damage; this.lavaFeedback = (this.lavaFeedback || 0) + dt; this.lavaFeedbackDamage = (this.lavaFeedbackDamage || 0) + damage;
+      if (this.lavaFeedback >= 0.5) { this.lavaFeedback -= 0.5; g.addText(this.x, this.y - 24, '-' + Math.max(1, Math.round(this.lavaFeedbackDamage)), '#ff9a3a', 11); this.lavaFeedbackDamage = 0; }
+      if (this.hp <= 0) { g.killEnemy(this); return false; }
+    }
     if (this.st.stun > 0) this.st.stun -= dt;
     if (this.st.freeze > 0) this.st.freeze -= dt;
     if (this.st.mark > 0) this.st.mark -= dt;
@@ -58,6 +67,7 @@ export class Enemy {
   update(dt) {
     if (this.dead) return;
     if (!this.tickStatus(dt)) return;
+    if (this.isGuardian) { if (this.guardianUpdate) this.guardianUpdate(dt); return; }
     if (this.isBoss) { this.bossUpdate(dt); return; }
     const g = this.g, p = g.player;
     if (this.stunned) { this.windT = 0; this.leap = null; this.charge = null; this.chargeWind = 0; return; }
@@ -70,6 +80,7 @@ export class Enemy {
     if (d > this.def.aggro * 3.2) { this.alerted = false; return; }
     const spd = this.speed * (this.st.slow > 0 ? 0.5 : 1);
     this.atkT -= dt;
+    if (this.survivalAbility) updateSurvivalAbility(this, dt);
     this['ai_' + this.def.ai](dt, d, spd, p);
   }
   alert() {
@@ -92,8 +103,10 @@ export class Enemy {
   chase(dt, spd, p, zig) {
     const D = this.g.dungeon, d = dist(this.x, this.y, p.x, p.y);
     let tx = p.x, ty = p.y;
-    if (!(d < 260 && D.los(this.x, this.y, p.x, p.y))) { const n = D.flowNext(this.x, this.y); if (n) { tx = n.x; ty = n.y; } }
-    else if (zig) { const a = Math.atan2(p.y - this.y, p.x - this.x) + Math.sin(this.anim * 5) * 0.7; tx = this.x + Math.cos(a) * 50; ty = this.y + Math.sin(a) * 50; }
+    if (!this.lavaImmune && (!(d < 260 && D.los(this.x, this.y, p.x, p.y)) || (D.isOpenWorld && D.lineCrossesLava(this.x, this.y, p.x, p.y)))) {
+      const n = D.flowNext(this.x, this.y); if (n) { tx = n.x; ty = n.y; }
+      else if (D.isOpenWorld && D.lineCrossesLava(this.x, this.y, p.x, p.y)) { this.moving = false; return; }
+    } else if (zig && !this.lavaImmune) { const a = Math.atan2(p.y - this.y, p.x - this.x) + Math.sin(this.anim * 5) * 0.7; tx = this.x + Math.cos(a) * 50; ty = this.y + Math.sin(a) * 50; }
     this.steer(tx, ty, spd, dt);
   }
   away(dt, spd, p) {
@@ -202,7 +215,7 @@ export class Enemy {
       return;
     }
     if (d < 120 && this.blinkCd <= 0) {
-      const s = g.findSpotNear(p.x, p.y, 150, 250, true);
+      const s = g.findSpotNear(p.x, p.y, 150, 250, true, this);
       if (s) { g.spawnFx(this.x, this.y, '#ff4a1a'); this.x = s.x; this.y = s.y; g.spawnFx(this.x, this.y, '#ff4a1a'); g.sound.play('teleport'); this.blinkCd = 5; return; }
       this.blinkCd = 1;
     }
