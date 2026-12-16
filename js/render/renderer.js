@@ -112,10 +112,12 @@ export const rendererMethods = {
   },
   drawDamageVignette(g) {
     const p = this.player;
-    if (!(this.hurtFlash > 0 || (p.hp / p.maxHp < 0.3 && !p.dead))) return;
+    const burning = p.st?.burn > 0;
+    if (!(this.hurtFlash > 0 || (p.hp / p.maxHp < 0.3 && !p.dead) || burning)) return;
     const a = Math.max(this.hurtFlash * 0.55, p.hp / p.maxHp < 0.3 ? 0.22 + Math.sin(this.realTime * 5) * 0.08 : 0);
     const W = this.cssW, H = this.cssH, gr = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75);
     gr.addColorStop(0, 'rgba(120,0,0,0)'); gr.addColorStop(1, `rgba(150,0,0,${clamp(a, 0, 0.45)})`); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    if (burning) { const pulse = 0.35 + Math.sin(this.realTime * 8) * 0.08; g.strokeStyle = `rgba(255,112,28,${pulse})`; g.lineWidth = 8; g.strokeRect(4, 4, W - 8, H - 8); g.fillStyle = `rgba(255,96,18,${pulse * 0.08})`; g.fillRect(0, 0, W, H); }
   },
   drawFog(g, x0, y0, x1, y1) {
     const D = this.dungeon, W = D.W;

@@ -60,7 +60,7 @@ function markPath(terrain, W, H, points, radius, realmAt, ford = false) {
         if (tile === WORLD_TILE.WATER) terrain[i] = ford && (ox === 0 || oy === 0) ? WORLD_TILE.FORD : WORLD_TILE.BRIDGE;
         else if (tile === WORLD_TILE.VOID || realm === 'air') terrain[i] = WORLD_TILE.BRIDGE;
         else if (tile === WORLD_TILE.LAVA) terrain[i] = WORLD_TILE.BRIDGE;
-        else if (tile !== WORLD_TILE.CRATER_RIM) terrain[i] = WORLD_TILE.ROAD;
+        else if (tile !== WORLD_TILE.BRIDGE && tile !== WORLD_TILE.CRATER_RIM) terrain[i] = WORLD_TILE.ROAD;
       }
     }
   }
@@ -77,7 +77,7 @@ function curve(start, end, bend, samples = 30) {
 
 function connectedWalkable(terrain, propBlocks, W, H, sx, sy) {
   const seen = new Uint8Array(W * H), queue = new Int32Array(W * H);
-  const walkable = (x, y) => x >= 0 && y >= 0 && x < W && y < H && terrain[y * W + x] !== WORLD_TILE.VOID && terrain[y * W + x] !== WORLD_TILE.WATER && !propBlocks[y * W + x];
+  const walkable = (x, y) => x >= 0 && y >= 0 && x < W && y < H && terrain[y * W + x] !== WORLD_TILE.VOID && terrain[y * W + x] !== WORLD_TILE.WATER && terrain[y * W + x] !== WORLD_TILE.LAVA && !propBlocks[y * W + x];
   const start = sy * W + sx;
   if (!walkable(sx, sy)) return { seen, queue, count: 0 };
   let head = 0, tail = 0; seen[start] = 1; queue[tail++] = start;
@@ -102,7 +102,7 @@ function connectWalkableAreas(terrain, regions, propBlocks, W, H, sx, sy) {
     let start = -1;
     for (let i = 0; i < W * H; i++) {
       const tile = terrain[i];
-      if (tile !== WORLD_TILE.VOID && tile !== WORLD_TILE.WATER && !propBlocks[i] && !connected.seen[i]) { start = i; break; }
+      if (tile !== WORLD_TILE.VOID && tile !== WORLD_TILE.WATER && tile !== WORLD_TILE.LAVA && !propBlocks[i] && !connected.seen[i]) { start = i; break; }
     }
     if (start < 0) break;
     const previous = new Int32Array(W * H).fill(-1), queue = new Int32Array(W * H);
@@ -161,8 +161,9 @@ export function generateWorld(seed = WORLD_SEED) {
     if (r > 28 && (boundaryDist < 7.5 || Math.abs(r - 34) < 4.5)) transitions[i] = Math.round(255 * (1 - Math.min(boundaryDist, Math.abs(r - 34)) / 8));
     terrain[i] = tile;
   }
+  const lavaBeforeRoutes = terrain.slice();
 
-  // Rotas sinuosas, trilhas secundárias e bifurcações. Pontes são colocadas sobre água e vazio.
+  // Rotas sinuosas, trilhas secundárias e bifurcações. Pontes cobrem água, vazio e lava.
   const paths = [
     { a: [192, 192], b: [192, 37], bend: [9, 0], r: 3 },
     { a: [192, 192], b: [35, 192], bend: [0, 13], r: 3 },
@@ -204,6 +205,7 @@ export function generateWorld(seed = WORLD_SEED) {
     { a: [23, 231], b: [141, 231], bend: [0, -4] },
     { a: [90, 207], b: [90, 279], bend: [2, 0] },
   ]) markPath(terrain, W, H, curve(p.a, p.b, p.bend, 24), 1, realmAt, true);
+  const lavaRoadCount = terrain.reduce((count, tile, i) => count + (lavaBeforeRoutes[i] === WORLD_TILE.LAVA && tile === WORLD_TILE.ROAD ? 1 : 0), 0);
 
   // Praças de combate abertas nos cinco corações do mundo.
   const clearings = [
@@ -223,6 +225,7 @@ export function generateWorld(seed = WORLD_SEED) {
   const craters = [];
   for (let attempt = 0; attempt < 2200 && craters.length < 32; attempt++) {
     const x = rng.int(112, 272), y = rng.int(218, 370), radius = rng.int(2, 4);
+    if (clearings.some(([hx, hy, safeRadius]) => Math.hypot(x - hx, y - hy) < safeRadius + radius + 1)) continue;
     if (realmAt(x, y) !== 'fire' || terrain[y * W + x] === WORLD_TILE.ROAD || terrain[y * W + x] === WORLD_TILE.BRIDGE) continue;
     if (craters.some(c => Math.hypot(c.x - x, c.y - y) < c.r + radius + 2)) continue;
     let valid = true;
@@ -372,10 +375,11 @@ export function generateWorld(seed = WORLD_SEED) {
   }
 
   const connectivityRepairs = connectWalkableAreas(terrain, regions, propBlocks, W, H, cx, cy);
+  const lavaBridgeCount = terrain.reduce((count, tile, i) => count + (lavaBeforeRoutes[i] === WORLD_TILE.LAVA && tile === WORLD_TILE.BRIDGE ? 1 : 0), 0);
 
   return {
     W, H, terrain, regions, transitions, props, propBlocks, lowPropsByChunk, propsByChunk, highProps, highPropsByChunk, craters,
-    seed: seed >>> 0, start: { x: (cx + 0.5) * 32, y: (cy + 0.5) * 32 }, statueCount: statues, ruinCount, connectivityRepairs,
+    seed: seed >>> 0, start: { x: (cx + 0.5) * 32, y: (cy + 0.5) * 32 }, statueCount: statues, ruinCount, connectivityRepairs, lavaBridgeCount, lavaRoadCount,
     statueFragmentCount: props.filter(p => ['fallen-statue-head', 'armless-statue-torso', 'pedestal-foot'].includes(p.type)).length,
   };
 }

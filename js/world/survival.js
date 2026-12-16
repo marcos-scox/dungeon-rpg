@@ -55,7 +55,7 @@ export function collectSurvivalSpawnCandidates(world, px, py) {
   const out = [];
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const distance = world.flow[world.idx(x, y)];
-    if (distance < SURVIVAL_CONFIG.spawnMinPath || distance > SURVIVAL_CONFIG.spawnMaxPath || !world.walkable(x, y)) continue;
+    if (distance < SURVIVAL_CONFIG.spawnMinPath || distance > SURVIVAL_CONFIG.spawnMaxPath || !world.walkable(x, y) || world.isLavaTile(x, y)) continue;
     const sx = (x + 0.5) * TS, sy = (y + 0.5) * TS;
     if (!world.collides(sx, sy, 15)) out.push({ x: sx, y: sy, tx: x, ty: y, distance });
   }

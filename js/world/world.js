@@ -26,6 +26,26 @@ export class OpenWorld {
   }
   solidAt(px, py) { return this.solid(Math.floor(px / TS), Math.floor(py / TS)); }
   walkable(x, y) { return this.inb(x, y) && !this.solid(x, y) && !this.locked[this.idx(x, y)]; }
+  isLavaTile(x, y) { return this.inb(x, y) && this.get(x, y) === WORLD_TILE.LAVA; }
+  isLavaAt(px, py) { return this.isLavaTile(Math.floor(px / TS), Math.floor(py / TS)); }
+  walkableFor(x, y, allowLava = false) { return this.walkable(x, y) && (allowLava || !this.isLavaTile(x, y)); }
+  lavaCollides(x, y, r) {
+    const x0 = Math.floor((x - r) / TS), x1 = Math.floor((x + r) / TS), y0 = Math.floor((y - r) / TS), y1 = Math.floor((y + r) / TS);
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (this.isLavaTile(tx, ty)) {
+      const cx = clamp(x, tx * TS, tx * TS + TS), cy = clamp(y, ty * TS, ty * TS + TS);
+      if ((x - cx) ** 2 + (y - cy) ** 2 < r * r) return true;
+    }
+    return false;
+  }
+  collidesFor(actor, x, y, r) {
+    if (this.collides(x, y, r)) return true;
+    return !!(this.isOpenWorld && actor?.isEnemy && !actor.isBoss && !actor.lavaImmune && this.lavaCollides(x, y, r));
+  }
+  lineCrossesLava(x0, y0, x1, y1) {
+    const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 8));
+    for (let i = 0; i <= n; i++) { const k = i / n; if (this.isLavaAt(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k)) return true; }
+    return false;
+  }
   isVisible(tx, ty) { return this.inb(tx, ty) && this.visible[this.idx(tx, ty)] === this.stamp; }
   isVisibleAt(px, py) { return this.isVisible(Math.floor(px / TS), Math.floor(py / TS)); }
   computeFOV(px, py) {
@@ -41,10 +61,10 @@ export class OpenWorld {
     this.flow.fill(-1); const r = Math.floor(SURVIVAL_CONFIG.flowWindow / 2); const x0 = Math.max(0, sx - r), y0 = Math.max(0, sy - r), x1 = Math.min(this.W - 1, sx + r), y1 = Math.min(this.H - 1, sy + r);
     let h = 0, t = 0; if (!this.walkable(sx, sy)) return; const start = this.idx(sx, sy); this.flow[start] = 0; this.queue[t++] = start;
     while (h < t) { const i = this.queue[h++], x = i % this.W, y = Math.floor(i / this.W), d = this.flow[i]; if (d >= r) continue;
-      for (const [dx, dy] of DIRS8) { const nx = x + dx, ny = y + dy; if (nx < x0 || nx > x1 || ny < y0 || ny > y1 || !this.walkable(nx, ny)) continue; const ni = this.idx(nx, ny); if (this.flow[ni] >= 0) continue; if (dx && dy && (!this.walkable(x + dx, y) || !this.walkable(x, y + dy))) continue; this.flow[ni] = d + 1; this.queue[t++] = ni; }
+      for (const [dx, dy] of DIRS8) { const nx = x + dx, ny = y + dy; if (nx < x0 || nx > x1 || ny < y0 || ny > y1 || !this.walkableFor(nx, ny)) continue; const ni = this.idx(nx, ny); if (this.flow[ni] >= 0) continue; if (dx && dy && (!this.walkableFor(x + dx, y) || !this.walkableFor(x, y + dy))) continue; this.flow[ni] = d + 1; this.queue[t++] = ni; }
     }
   }
-  flowNext(px, py) { const tx = Math.floor(px / TS), ty = Math.floor(py / TS); if (!this.inb(tx, ty)) return null; const cur = this.flow[this.idx(tx, ty)]; if (cur <= 0) return null; let best = null, val = cur; for (const [dx, dy] of DIRS8) { const x = tx + dx, y = ty + dy; if (!this.inb(x, y) || !this.walkable(x, y)) continue; const v = this.flow[this.idx(x, y)]; if (v >= 0 && v < val) { val = v; best = [x, y]; } } return best ? { x: (best[0] + .5) * TS, y: (best[1] + .5) * TS } : null; }
+  flowNext(px, py) { const tx = Math.floor(px / TS), ty = Math.floor(py / TS); if (!this.inb(tx, ty)) return null; const cur = this.flow[this.idx(tx, ty)]; if (cur <= 0) return null; let best = null, val = cur; for (const [dx, dy] of DIRS8) { const x = tx + dx, y = ty + dy; if (!this.inb(x, y) || !this.walkableFor(x, y)) continue; const v = this.flow[this.idx(x, y)]; if (v >= 0 && v < val) { val = v; best = [x, y]; } } return best ? { x: (best[0] + .5) * TS, y: (best[1] + .5) * TS } : null; }
   los(x0, y0, x1, y1) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (TS / 3)); for (let i = 1; i < n; i++) { const k = i / n; if (this.solidAt(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k)) return false; } return true; }
   collides(x, y, r) { const x0 = Math.floor((x - r) / TS), x1 = Math.floor((x + r) / TS), y0 = Math.floor((y - r) / TS), y1 = Math.floor((y + r) / TS); for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (this.solid(tx, ty)) { const cx = clamp(x, tx * TS, tx * TS + TS), cy = clamp(y, ty * TS, ty * TS + TS); if ((x - cx) ** 2 + (y - cy) ** 2 < r * r) return true; } return false; }
   realmAt(tx, ty) { return REALM_IDS[this.regions[this.inb(tx, ty) ? this.idx(tx, ty) : 0]] || 'crossroads'; }

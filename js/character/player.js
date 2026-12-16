@@ -28,7 +28,7 @@ export class Player {
     this.x = 0; this.y = 0; this.r = 11; this.aim = 0; this.aimHold = 0; this.moveA = 0;
     this.cds = [0, 0, 0, 0]; this.atkT = 0; this.dodgeCd = 0; this.iframes = 0; this.hurtT = 0; this.lastHit = 99;
     this.dodge = null; this.dash = null; this.swingT = 0; this.swingMax = 0.2; this.swingDir = 1; this.swingBig = false;
-    this.kb = { x: 0, y: 0 }; this.st = { poison: 0, poisonDps: 0, slow: 0, tick: 0 }; this.buffs = { fury: 0, regen: 0, elfstep: 0, stoneskin: 0, nordic: 0, bulwark: 0 }; this.regenTick = 0;
+    this.kb = { x: 0, y: 0 }; this.st = { poison: 0, poisonDps: 0, slow: 0, tick: 0, burn: 0, burnFeedback: 0, burnTextDamage: 0, burnSound: 0, burnParticles: 0 }; this.buffs = { fury: 0, regen: 0, elfstep: 0, stoneskin: 0, nordic: 0, bulwark: 0 }; this.regenTick = 0;
     this.anim = 0; this.moving = false; this.dead = false; this.skillAnim = 0;
     this.recalc();
     this.hp = d.hp > 0 ? Math.min(d.hp, this.maxHp) : this.maxHp;
@@ -128,6 +128,7 @@ export class Player {
     const f = Math.max(0, 1 - dt * 9); this.kb.x *= f; this.kb.y *= f;
     const hit = g.move(this, vx * dt, vy * dt);
     if (this.dash && hit.hit) this.dash = null;
+    if (!g.tickPlayerLavaBurning(dt)) return;
     if (inp.mouseRecent() && !this.dash && !this.dodge) { const w = g.screenToWorld(inp.mouse.x, inp.mouse.y); this.aim = Math.atan2(w.y - this.y, w.x - this.x); this.aimHold = 0.15; }
     if (inp.attackHeld() && this.atkT <= 0 && !this.dodge && !this.dash) this.attack(inp.attackSource());
   }
@@ -173,6 +174,7 @@ export class Player {
     if (this.dead) { g.globalAlpha = 0.85; g.rotate(Math.PI / 2 * (Math.cos(this.aim) < 0 ? -1 : 1)); drawHero(g, this.cls, { t: Math.max(0, 1.8 - (g.deathT || 0)), aim: this.aim, swing: -1, race: this.race, dead: true }); g.restore(); return; }
     if ((this.dodge || this.dash) && this.iframes > 0) g.globalAlpha = 0.6;
     if (this.buffs.fury > 0) { const p = 0.5 + Math.sin(this.anim * 8) * 0.25; const gr = g.createRadialGradient(0, 0, 4, 0, 0, 24); gr.addColorStop(0, `rgba(255,60,20,${0.35 * p})`); gr.addColorStop(1, 'rgba(255,60,20,0)'); g.fillStyle = gr; circ(g, 0, 0, 24); }
+    if (this.st.burn > 0) { const p = 0.45 + Math.sin(this.anim * 13) * 0.12; const gr = g.createRadialGradient(0, -5, 3, 0, -5, 25); gr.addColorStop(0, `rgba(255,100,24,${p})`); gr.addColorStop(1, 'rgba(255,80,12,0)'); g.fillStyle = gr; circ(g, 0, -5, 25); }
     if (this.buffs.nordic > 0) { const p = 0.55 + Math.sin(this.anim * 10) * 0.25; const gr = g.createRadialGradient(0, -4, 4, 0, -4, 28); gr.addColorStop(0, `rgba(255,90,40,${0.4 * p})`); gr.addColorStop(1, 'rgba(120,160,255,0)'); g.fillStyle = gr; circ(g, 0, -4, 28); }
     if (this.buffs.regen > 0) { g.strokeStyle = `rgba(110,255,120,${0.35 + Math.sin(this.anim * 6) * 0.15})`; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 10, 15, 6, 0, 0, TAU); g.stroke(); }
     setFlash(this.hurtT > 0.1);
