@@ -147,9 +147,6 @@
 #map-region{background:#0e0a08;border:1px solid var(--gold3);color:var(--gold2);padding:6px 8px;font-family:inherit;font-size:13px;max-width:92vw;touch-action:auto}
 .map-stats{font-size:12px;color:#cbbd9f;text-align:center;padding:0 14px 8px;line-height:1.55;max-width:640px;margin:0 auto}
 .map-stats b{color:var(--gold2);font-weight:normal}
-.map-legend-swatch{display:inline-block;width:11px;height:11px;margin:0 3px 0 7px;vertical-align:-2px;border:1px solid rgba(255,255,255,.5);border-radius:2px}
-.map-legend-swatch.saved{background:#75c8ed}
-.map-legend-swatch.provisional{background:repeating-linear-gradient(135deg,#e2cb8e 0 2px,#706349 2px 4px)}
 
 /* ---------- configurações e salvamento ---------- */
 .set-box{padding:20px 24px;width:min(560px,100%)}
@@ -212,3 +209,38 @@ body.touch #save-ind{bottom:auto;top:calc(104px + var(--sat))}
 
 /* ---------- edição do nome do personagem ---------- */
 .char-name-row{display:flex;align-items:center;justify-content:center;gap:7px;min-height:29px}.char-name-row #char-name{font-size:19px;color:var(--gold2)}.char-name-edit{width:25px;height:25px;border:1px solid var(--gold3);border-radius:3px;color:var(--gold2);font-size:16px;line-height:1;transition:.18s}.char-name-edit:hover{border-color:var(--gold);background:rgba(100,54,116,.25);color:#fff0be}.char-name-editor{display:flex;flex-direction:column;align-items:center;gap:5px;margin:5px 0 7px}.char-name-editor input{width:min(210px,70vw);padding:6px 8px;background:#0e0a08;border:1px solid var(--gold3);color:#f1dfad;font:14px var(--font);text-align:center;border-radius:3px;outline:none}.char-name-editor input:focus{border-color:var(--gold);box-shadow:0 0 10px rgba(201,162,74,.2)}.char-name-editor>div{display:flex;gap:5px}.char-name-error{min-height:14px;color:#f0a090;font-size:11px}
+
+/* ---------- aparência (tela Personagem) ---------- */
+.look-box{width:100%;margin-top:14px;padding:10px 10px 12px;border:1px solid #3a2a18;border-radius:4px;background:rgba(20,14,10,.55);display:flex;flex-direction:column;gap:6px}
+.look-box h3{margin:0;font-size:15px;color:var(--gold2);letter-spacing:.06em}
+.look-label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.look-skins{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.look-skin{position:relative;display:flex;flex-direction:column;align-items:center;padding:3px 0 2px;border:1px solid #3a2a18;border-radius:3px;background:#120c08;color:var(--muted);font-size:10px;transition:border-color .15s}
+.look-skin canvas{width:46px;height:46px;image-rendering:pixelated}
+.look-skin.on{border-color:var(--gold);color:var(--gold2);box-shadow:0 0 8px rgba(201,162,74,.35)}
+.look-skin:hover{border-color:var(--gold3)}
+.look-swatches{display:flex;flex-wrap:wrap;gap:5px}
+.look-sw{width:24px;height:24px;border-radius:50%;border:2px solid #2a1e12;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
+.look-sw.on{border-color:#fff3cf;box-shadow:0 0 8px rgba(255,230,160,.6)}
+.look-sw.none{background:repeating-linear-gradient(45deg,#3a2a1a 0 4px,#1a120c 4px 8px)}
+.look-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text)}
+.look-color{display:flex;align-items:center;gap:8px;cursor:pointer}
+.look-color input{width:34px;height:26px;padding:0;border:1px solid var(--gold3);border-radius:3px;background:#0e0a08;cursor:pointer}
+.look-tint input{flex:1;accent-color:var(--gold)}
+.look-tint b{min-width:38px;text-align:right;color:var(--gold2)}
+#look-reset{align-self:center;margin-top:4px}
+
+/* ---------- diálogo com NPC ---------- */
+#npc-dlg{position:absolute;left:0;right:0;bottom:calc(14px + var(--sab));display:flex;justify-content:center;z-index:45;pointer-events:none;padding:0 10px}
+.npc-box{pointer-events:auto;display:grid;grid-template-columns:auto 1fr;gap:12px;width:min(760px,100%);padding:12px 14px;background:linear-gradient(180deg,rgba(32,22,14,.97),rgba(14,10,8,.97));border:1px solid var(--gold3);box-shadow:0 8px 30px rgba(0,0,0,.7)}
+.npc-por{width:96px;height:96px;border:1px solid var(--gold3);border-radius:4px;background:radial-gradient(circle at 50% 60%,#3a2a1a,#0e0a08);display:flex;align-items:center;justify-content:center}
+.npc-por canvas{width:96px;height:96px}
+.npc-head{display:flex;align-items:baseline;gap:8px}
+.npc-head b{font-size:17px;color:var(--gold2)}
+.npc-head .x{margin-left:auto}
+#npc-text{min-height:58px;margin:6px 0 8px;font-size:14.5px;line-height:1.45;color:var(--text)}
+.npc-opts{display:flex;flex-direction:column;gap:4px}
+.npc-opt{display:flex;align-items:center;gap:8px;text-align:left;padding:6px 9px;border:1px solid #3a2a18;border-radius:3px;background:rgba(40,28,18,.7);color:#f1dfad;font-size:13.5px;transition:border-color .15s,background .15s}
+.npc-opt:hover{border-color:var(--gold);background:rgba(80,54,28,.8)}
+.npc-opt .k{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border:1px solid var(--gold3);border-radius:3px;font-size:11px;color:var(--gold2)}
+@media (max-width:560px){.npc-box{grid-template-columns:1fr}.npc-por{display:none}#npc-text{font-size:13.5px}}

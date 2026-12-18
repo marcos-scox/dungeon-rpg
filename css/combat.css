@@ -113,3 +113,5 @@ body.touch #skillbar{display:none}
 @media(max-width:420px){.survival-results-grid{gap:5px}.survival-results-grid>div{padding:7px 6px;gap:4px}.survival-results-grid span{font-size:10px}.survival-results-grid b{font-size:12px}#survival-result-info{padding:12px}}
 body.touch #prompt{bottom:auto;top:calc(170px + var(--sat))}
 body.touch #hud-tr .hud-buttons .hbtn{width:42px;height:42px}
+
+.buff.burn{border-color:#a8482a;color:#ffb27a;background:rgba(80,24,10,.7)}

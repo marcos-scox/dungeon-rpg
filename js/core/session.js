@@ -83,6 +83,7 @@ export const sessionMethods = {
     this.survivalGuardian = null; this.realmTransition = null;
     this.lastSurvival = null; this.deathT = 0; this.killedBy = null;
     this.ptx = -1; this.pty = -1; this.fovDirty = true;
+    this.setupSurvivalNpcs();
     this.state = 'play'; this.paused = false; this.modal = null;
     this.cam.x = this.player.x - this.viewW / 2; this.cam.y = this.player.y - this.viewH / 2;
     this.dungeon.computeFOV(this.player.x, this.player.y); this.dungeon.computeFlow(Math.floor(this.player.x / TS), Math.floor(this.player.y / TS));

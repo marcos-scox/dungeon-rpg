@@ -21,9 +21,11 @@ import { sanitizeSettings } from '../persistence/validation.js';
 import { progressionMethods } from '../progression/achievements.js';
 import { atlasRenderMethods } from '../render/atlas-render.js';
 import { effectMethods } from '../render/effects.js';
+import { hazardMethods } from '../combat/hazards.js';
 import { rendererMethods } from '../render/renderer.js';
 import { UI } from '../ui/ui.js';
 import { survivalMethods } from '../world/survival.js';
+import { npcMethods } from '../world/npcs.js';
 
 export class Game {
   constructor() {
@@ -62,7 +64,7 @@ export class Game {
     else this.ui.showClassSelect(true);
   }
   applySettings(s) { s = sanitizeSettings(s); this.sound.setSfx(s.sfx); this.sound.setMusic(s.music); this.ui.updateSoundLabels(); }
-  clearWorld() { this.enemies = []; this.projectiles = []; this.effects = []; this.particles = []; this.texts = []; this.drops = []; this.telegraphs = []; this.zones = []; }
+  clearWorld() { this.enemies = []; this.projectiles = []; this.effects = []; this.particles = []; this.texts = []; this.drops = []; this.telegraphs = []; this.zones = []; this.hazards = []; this.npcs = []; }
   saveSettings() { this.save('settings', true); }
   resize() {
     this.dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -100,6 +102,7 @@ export class Game {
     if (ui.helpOpen) { if (c === 'Escape' || c === 'KeyH') ui.hideHelp(); return; }
     if (this.state === 'play') {
       if (this.player.dead) return;
+      if (this.modal === 'npc') { ui.npcKey(c); return; }
       if (c === 'Escape' || c === 'KeyP') { if (this.modal) ui.closeModal(); else this.togglePause(); return; }
       if (this.paused) return;
       if (c === 'KeyI') { ui.toggleModal('inv'); return; }
@@ -134,6 +137,7 @@ export class Game {
     if (tx !== this.ptx || ty !== this.pty || this.fovDirty) { this.ptx = tx; this.pty = ty; this.fovDirty = false; D.computeFOV(p.x, p.y, 8.6); D.computeFlow(tx, ty); }
     if (this.mode === 'survival' && !p.dead) this.updateSurvival(dt);
     if (!p.dead) this.openDoorsNear(p);
+    this.updateNpcs(dt);
     for (const e of this.enemies) {
       e.active = e.isBoss || e.alerted || (Math.abs(e.x - p.x) < 1100 && Math.abs(e.y - p.y) < 1100);
       if (!e.active || e.dead) continue;
@@ -146,6 +150,7 @@ export class Game {
     this.updateEffects(dt);
     this.updateTelegraphs(dt);
     this.updateZones(dt);
+    this.updateHazards(dt);
     this.updateParticles(dt);
     this.updateDrops(dt);
     if (this.enemies.some(e => e.dead)) this.enemies = this.enemies.filter(e => !e.dead);
@@ -167,4 +172,4 @@ export class Game {
 }
 
 // cada sistema acrescenta seus métodos à classe (ver docs/DEVELOPMENT.md)
-mixin(Game, gameSaveMethods, explorationMethods, progressionMethods, sessionMethods, survivalMethods, combatMethods, lootMethods, physicsMethods, damageMethods, projectileMethods, effectMethods, rendererMethods, marketMethods, atlasRenderMethods);
+mixin(Game, gameSaveMethods, explorationMethods, progressionMethods, sessionMethods, survivalMethods, combatMethods, lootMethods, physicsMethods, damageMethods, projectileMethods, effectMethods, hazardMethods, rendererMethods, marketMethods, atlasRenderMethods, npcMethods);

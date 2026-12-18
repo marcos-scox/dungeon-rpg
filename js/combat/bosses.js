@@ -16,8 +16,9 @@ export const BOSSES = {
 export const BOSS_KEYS = Object.keys(BOSSES);
 
 export class Boss extends Enemy {
-  constructor(game, key, x, y, danger, room) {
-    super(game, Object.assign({ id: key, boss: true, ai: 'boss', aggro: 330, range: 60 }, BOSSES[key]), x, y, danger, false);
+  // def: dados de um chefe fora de BOSSES (os Guardiões dos reinos usam world/realm-bosses.js)
+  constructor(game, key, x, y, danger, room, def) {
+    super(game, Object.assign({ id: key, boss: true, ai: 'boss', aggro: 330, range: 60 }, def || BOSSES[key]), x, y, danger, false);
     this.key = key; this.room = room; this.name = this.def.name;
     this.maxHp = Math.round(this.def.hp * (1 + 0.38 * (danger - 1))); this.hp = this.maxHp;
     this.dmg = this.def.dmg * (1 + 0.2 * (danger - 1));
@@ -70,17 +71,17 @@ export class Boss extends Enemy {
     this.facePlayer(p);
     switch (kind) {
       case 'ring': {
-        const fire = () => { if (this.dead) return; const n = P2 ? 20 : 14, off = Math.random() * TAU; for (let i = 0; i < n; i++) g.enemyShot(this.x, this.y, off + i / n * TAU, 165, this.dmg * 0.55, shot); g.sound.play('eshot'); };
+        const fire = () => { if (this.dead) return; const n = P2 ? 20 : 14, off = Math.random() * TAU; for (let i = 0; i < n; i++) g.enemyShot(this.x, this.y, off + i / n * TAU, 165, this.dmg * 0.55, shot, { src: this }); g.sound.play('eshot'); };
         fire(); this.act = { t: P2 ? 0.45 : 0.3, end: P2 ? fire : null }; break;
       }
       case 'aimed': {
         const n = P2 ? 7 : 5;
-        const vol = () => { if (this.dead) return; const a = aP(); for (let i = 0; i < n; i++) g.enemyShot(this.x, this.y, a + (i - (n - 1) / 2) * 0.16, 250, this.dmg * 0.6, shot); g.sound.play('eshot'); };
+        const vol = () => { if (this.dead) return; const a = aP(); for (let i = 0; i < n; i++) g.enemyShot(this.x, this.y, a + (i - (n - 1) / 2) * 0.16, 250, this.dmg * 0.6, shot, { src: this }); g.sound.play('eshot'); };
         vol(); this.act = { t: 0.5, end: P2 ? vol : null }; break;
       }
       case 'spiral': {
         let tick = 0, ang = Math.random() * TAU; const arms = P2 ? 3 : 2;
-        this.act = { t: P2 ? 2.6 : 2.0, fn: dt => { tick += dt; while (tick > 0.08) { tick -= 0.08; ang += 0.32; for (let k = 0; k < arms; k++) g.enemyShot(this.x, this.y, ang + k * TAU / arms, 150, this.dmg * 0.45, shot); } } };
+        this.act = { t: P2 ? 2.6 : 2.0, fn: dt => { tick += dt; while (tick > 0.08) { tick -= 0.08; ang += 0.32; for (let k = 0; k < arms; k++) g.enemyShot(this.x, this.y, ang + k * TAU / arms, 150, this.dmg * 0.45, shot, { src: this }); } } };
         break;
       }
       case 'summon': {
@@ -127,7 +128,7 @@ export class Boss extends Enemy {
       }
       case 'web': {
         const n = P2 ? 5 : 3, a = aP();
-        for (let i = 0; i < n; i++) g.enemyShot(this.x, this.y, a + (i - (n - 1) / 2) * 0.28, 230, this.dmg * 0.4, 'web', { slow: 2.5, r: 10 });
+        for (let i = 0; i < n; i++) g.enemyShot(this.x, this.y, a + (i - (n - 1) / 2) * 0.28, 230, this.dmg * 0.4, 'web', { slow: 2.5, r: 10, src: this });
         g.sound.play('eshot'); this.act = { t: 0.4 }; break;
       }
       case 'meteors': {

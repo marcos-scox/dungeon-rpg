@@ -99,6 +99,26 @@ export function drawIcon(g, type, col) {
       else { line(1.2, '#6b5330', [15, 19, 33, 19]); line(1.2, '#6b5330', [15, 24, 31, 24]); line(1.2, '#6b5330', [15, 29, 28, 29]); glow('#7fd0ff', 24, 24, 12); }
       break;
     }
+    case 'rune_shard': case 'rune_air': case 'rune_water': case 'rune_earth': case 'rune_fire': case 'rune_ancient': {
+      const P = { rune_shard: ['#8c7c68', '#d8c7a8', '#f3e6c8'], rune_air: ['#3f8fb0', '#bff0ff', '#ffffff'], rune_water: ['#1f6f7a', '#7ff5e0', '#e8fffb'],
+        rune_earth: ['#6b4f2e', '#e1bd7d', '#fff0c8'], rune_fire: ['#8a2414', '#ff8a3a', '#ffe7a0'], rune_ancient: ['#4a2a6a', '#ffb24a', '#fff2c0'] }[type];
+      glow(P[1], 24, 25, type === 'rune_ancient' ? 24 : 18);
+      const stone = type === 'rune_shard' ? [16, 12, 31, 9, 36, 22, 30, 39, 15, 36, 11, 24] : [24, 5, 38, 15, 36, 34, 24, 43, 12, 34, 10, 15];
+      poly('#140e0a', stone.map((v, i) => v + (i % 2 ? 1.5 : 1.5)));
+      poly(P[0], stone);
+      poly(rgba(P[1], 0.35), stone.slice(0, 6).concat([24, 24]));
+      g.lineWidth = 2.4; g.strokeStyle = P[2];
+      g.beginPath();
+      if (type === 'rune_air') { g.moveTo(16, 20); g.quadraticCurveTo(24, 14, 32, 20); g.moveTo(15, 27); g.quadraticCurveTo(24, 21, 33, 27); g.moveTo(18, 33); g.quadraticCurveTo(24, 29, 30, 33); }
+      else if (type === 'rune_water') { g.moveTo(24, 14); g.quadraticCurveTo(32, 26, 24, 34); g.quadraticCurveTo(16, 26, 24, 14); g.moveTo(17, 37); g.quadraticCurveTo(24, 33, 31, 37); }
+      else if (type === 'rune_earth') { g.moveTo(16, 33); g.lineTo(24, 15); g.lineTo(32, 33); g.closePath(); g.moveTo(20, 27); g.lineTo(28, 27); }
+      else if (type === 'rune_fire') { g.moveTo(24, 13); g.quadraticCurveTo(33, 24, 27, 34); g.quadraticCurveTo(24, 28, 21, 34); g.quadraticCurveTo(15, 24, 24, 13); }
+      else if (type === 'rune_ancient') { g.arc(24, 24, 8, 0, TAU); g.moveTo(24, 11); g.lineTo(24, 37); g.moveTo(11, 24); g.lineTo(37, 24); }
+      else { g.moveTo(19, 18); g.lineTo(28, 30); g.moveTo(28, 18); g.lineTo(21, 31); }
+      g.stroke();
+      if (type === 'rune_ancient') poly('#ffffff', starPts(24, 24, 4, 1.6, 4));
+      break;
+    }
     // ---------- ícones de habilidades ----------
     case 'arcane': { glow('#7fb8ff', 24, 24, 22); dot('#cfe6ff', 24, 24, 7); poly('#ffffff', starPts(24, 24, 13, 3, 4)); break; }
     case 'arrow': { arrow(9, 39, 39, 9, '#e0e0e0'); break; }

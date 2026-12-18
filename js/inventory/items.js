@@ -70,7 +70,21 @@ export const CONSUMABLE = {
   reveal_scroll: { name: 'Pergaminho de Revelação', icon: 'map', rarity: 1, value: 25, stack: 10, desc: 'Revela todo o mapa do andar atual, incluindo baús e escadas.' },
   return_scroll: { name: 'Pergaminho de Retorno', icon: 'scroll', rarity: 1, value: 30, stack: 10, desc: 'Leva você em segurança ao acampamento. O andar atual pode ser retomado depois.' },
   tome: { name: 'Tomo do Conhecimento', icon: 'tome', rarity: 3, value: 150, stack: 10, desc: 'Concede +1 ponto de atributo permanente.' },
+  // runas: deixadas pelos monstros do mapa aberto (Sobrevivência); só servem para vender
+  rune_shard: { name: 'Fragmento de Runa', icon: 'rune_shard', rarity: 0, value: 8, stack: 99, rune: true, realm: 'crossroads', desc: 'Lasca rúnica das criaturas da Encruzilhada. Venda no Mercado de Umbra.' },
+  rune_air: { name: 'Runa do Vento', icon: 'rune_air', rarity: 1, value: 12, stack: 99, rune: true, realm: 'air', desc: 'Cristal que zumbe com as correntes de Altavento. Venda no Mercado de Umbra.' },
+  rune_water: { name: 'Runa da Maré', icon: 'rune_water', rarity: 1, value: 18, stack: 99, rune: true, realm: 'water', desc: 'Pedra úmida que nunca seca, tirada dos espíritos de Maréluz. Venda no Mercado de Umbra.' },
+  rune_earth: { name: 'Runa da Pedra', icon: 'rune_earth', rarity: 2, value: 26, stack: 99, rune: true, realm: 'earth', desc: 'Núcleo rúnico dos golems de Velhapedra. Venda no Mercado de Umbra.' },
+  rune_fire: { name: 'Runa do Fogo', icon: 'rune_fire', rarity: 2, value: 36, stack: 99, rune: true, realm: 'fire', desc: 'Brasa cristalizada das criaturas de Ignara. Venda no Mercado de Umbra.' },
+  rune_ancient: { name: 'Runa Ancestral', icon: 'rune_ancient', rarity: 4, value: 250, stack: 20, rune: true, realm: null, desc: 'Coração rúnico de um Guardião de reino. O mercador paga muito bem por ela.' },
 };
+
+// runa deixada pelos monstros de cada reino do mapa aberto
+export const RUNE_BY_REALM = { crossroads: 'rune_shard', air: 'rune_air', water: 'rune_water', earth: 'rune_earth', fire: 'rune_fire' };
+
+export const RUNE_IDS = ['rune_shard', 'rune_air', 'rune_water', 'rune_earth', 'rune_fire', 'rune_ancient'];
+
+export const isRune = it => !!(it && it.kind === 'consumable' && CONSUMABLE[it.id] && CONSUMABLE[it.id].rune);
 
 export function makeConsumable(id, qty) { const c = CONSUMABLE[id]; return { uid: uid(), kind: 'consumable', id, name: c.name, icon: c.icon, rarity: c.rarity, qty: qty || 1, value: c.value }; }
 
@@ -114,7 +128,7 @@ export function makeEquipment(ilvl, rarity, slot, cls) {
 export function statText(k, v) { const S = STAT[k]; const val = S.dec ? (+v).toFixed(1) : Math.round(v); return `${v >= 0 ? '+' : ''}${val}${S.pct ? '%' : ''}${S.suf || ''} ${S.n}`; }
 
 export function itemTypeLabel(it) {
-  if (it.kind === 'consumable') return it.id.indexOf('potion') >= 0 ? 'Poção' : 'Item especial';
+  if (it.kind === 'consumable') return CONSUMABLE[it.id] && CONSUMABLE[it.id].rune ? 'Runa · venda no mercado' : it.id.indexOf('potion') >= 0 ? 'Poção' : 'Item especial';
   if (it.slot === 'weapon') return 'Arma · ' + CLASSES[it.cls].name;
   return SLOT_NAME[it.slot];
 }

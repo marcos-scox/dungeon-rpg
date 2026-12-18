@@ -2,12 +2,14 @@
  * Equipar, desequipar e usar itens (com nível necessário e restrição de classe).
  */
 import { CLASSES } from '../character/classes.js';
+import { CONSUMABLE } from './items.js';
 
 // métodos de Player definidos neste módulo (instalados na classe com mixin())
 export const equipmentMethods = {
   useItem(item) {
     const g = this.g;
     if (!item || item.kind !== 'consumable') return false;
+    if (CONSUMABLE[item.id] && CONSUMABLE[item.id].rune) { g.toast('Runas não podem ser usadas: venda-as no Mercado de Umbra (acampamento) ou para Lyra, na Encruzilhada.'); return false; }
     switch (item.id) {
       case 'hp_potion': if (this.hp >= this.maxHp) { g.toast('Sua vida já está cheia'); return false; } this.heal(this.maxHp * 0.45); g.sound.play('potion'); break;
       case 'mp_potion': {

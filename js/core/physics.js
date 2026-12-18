@@ -8,11 +8,10 @@ import { TS } from '../dungeon/tiles.js';
 export const physicsMethods = {
   move(e, dx, dy) {
     const D = this.dungeon, r = Math.min(e.r, 13); let hx = false, hy = false;
-    const collides = (x, y) => D.collidesFor ? D.collidesFor(e, x, y, r) : D.collides(x, y, r);
     const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 6)), sx = dx / steps, sy = dy / steps;
     for (let i = 0; i < steps; i++) {
-      if (sx) { e.x += sx; if (collides(e.x, e.y)) { e.x -= sx; hx = true; if (!sy) this.nudge(e, r, 'y', Math.abs(sx), Math.sign(sx)); } }
-      if (sy) { e.y += sy; if (collides(e.x, e.y)) { e.y -= sy; hy = true; if (!sx) this.nudge(e, r, 'x', Math.abs(sy), Math.sign(sy)); } }
+      if (sx) { e.x += sx; if (D.collides(e.x, e.y, r)) { e.x -= sx; hx = true; if (!sy) this.nudge(e, r, 'y', Math.abs(sx), Math.sign(sx)); } }
+      if (sy) { e.y += sy; if (D.collides(e.x, e.y, r)) { e.y -= sy; hy = true; if (!sx) this.nudge(e, r, 'x', Math.abs(sy), Math.sign(sy)); } }
     }
     return { x: hx, y: hy, hit: hx || hy };
   },
@@ -29,7 +28,7 @@ export const physicsMethods = {
     }
     if (best === null || bd > 22 || bd < 0.5) return;
     const step = Math.sign(best - e[axis]) * Math.min(bd, amt * 0.9);
-    e[axis] += step; if (D.collidesFor ? D.collidesFor(e, e.x, e.y, r) : D.collides(e.x, e.y, r)) e[axis] -= step;
+    e[axis] += step; if (D.collides(e.x, e.y, r)) e[axis] -= step;
   },
   separate() {
     const E = this.enemies, p = this.player;
@@ -51,10 +50,10 @@ export const physicsMethods = {
     }
   },
   screenToWorld(sx, sy) { return { x: this.cam.x + sx / this.zoom, y: this.cam.y + sy / this.zoom }; },
-  findSpotAround(x, y, r, actor = null) { const D = this.dungeon; for (let i = 0; i < 14; i++) { const px = x + (i ? rand(-24, 24) : 0), py = y + (i ? rand(-24, 24) : 0); const lavaBlocked = D.isOpenWorld && D.lavaCollides(px, py, r) && !(actor?.isEnemy && (actor.isBoss || actor.lavaImmune)); if (!lavaBlocked && !(D.collidesFor ? D.collidesFor(actor, px, py, r) : D.collides(px, py, r))) return { x: px, y: py }; } return null; },
-  findSpotNear(x, y, minD, maxD, needLos, actor = null) {
+  findSpotAround(x, y, r) { const D = this.dungeon; for (let i = 0; i < 14; i++) { const px = x + (i ? rand(-24, 24) : 0), py = y + (i ? rand(-24, 24) : 0); if (!D.collides(px, py, r)) return { x: px, y: py }; } return null; },
+  findSpotNear(x, y, minD, maxD, needLos) {
     const D = this.dungeon;
-    for (let i = 0; i < 30; i++) { const a = rand(0, TAU), d = rand(minD, maxD), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d; const lavaBlocked = D.isOpenWorld && D.lavaCollides(px, py, 13) && !(actor?.isEnemy && (actor.isBoss || actor.lavaImmune)); if (lavaBlocked || (D.collidesFor ? D.collidesFor(actor, px, py, 13) : D.collides(px, py, 13))) continue; if (needLos && !D.los(px, py, x, y)) continue; return { x: px, y: py }; }
+    for (let i = 0; i < 30; i++) { const a = rand(0, TAU), d = rand(minD, maxD), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d; if (D.collides(px, py, 13)) continue; if (needLos && !D.los(px, py, x, y)) continue; return { x: px, y: py }; }
     return null;
   },
   findSpotInRoom(rm, p, minD) { for (let i = 0; i < 30; i++) { const px = (rm.x + 1.5 + Math.random() * (rm.w - 3)) * TS, py = (rm.y + 1.5 + Math.random() * (rm.h - 3)) * TS; if (dist(px, py, p.x, p.y) >= minD) return { x: px, y: py }; } return null; },

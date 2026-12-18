@@ -124,6 +124,7 @@ export const explorationMethods = {
     const bossKey = D.bossKey;
     this.dungeon = D; this.danger = danger; this.def = def; this.bossFloor = bossFloor;
     this.clearWorld(); this.boss = null; this.bossLocked = false; this.pendingVictory = false;
+    this.setupDungeonNpc();
     D.spawns.forEach((s, i) => { const e = new Enemy(this, s.type, s.x, s.y, danger, s.elite); e.spawnIdx = i; this.enemies.push(e); });
     if (bossKey && D.bossRoom) {
       const rm = D.bossRoom;

@@ -4,8 +4,10 @@
 import { TAU, angDiff, chance, dist, rand, rgba } from '../core/utils.js';
 import { circ, ell, ln, setFlash } from '../render/draw-utils.js';
 import { drawElementalVariant, SPR } from '../render/enemy-sprites.js';
-import { SURVIVAL_CONFIG } from '../world/world-data.js';
+import { mixin } from '../core/mixin.js';
+import { realmPowerMethods } from './realm-powers.js';
 import { updateSurvivalAbility } from './enemy-abilities.js';
+import { SURVIVAL_CONFIG } from '../world/world-data.js';
 
 export const ENEMIES = {
   goblin: { id: 'goblin', name: 'Goblin', eliteName: 'Goblin Campeão', sprite: 'goblin', hp: 26, dmg: 6, speed: 118, armor: 2, xp: 9, gold: [2, 7], r: 10, h: 24, range: 26, atkCd: 0.95, windup: 0.24, aggro: 270, ai: 'melee', blood: '#8a2a1a' },
@@ -15,6 +17,15 @@ export const ENEMIES = {
   demon: { id: 'demon', name: 'Demônio', eliteName: 'Demônio Campeão', sprite: 'demon', hp: 58, dmg: 11, speed: 96, armor: 5, xp: 30, gold: [5, 14], r: 13, h: 36, range: 300, atkCd: 2.3, windup: 0.55, aggro: 330, ai: 'caster', proj: 220, blood: '#ff7a2a' },
   knight: { id: 'knight', name: 'Cavaleiro Amaldiçoado', eliteName: 'Cavaleiro Campeão', sprite: 'knight', hp: 115, dmg: 16, speed: 90, armor: 14, xp: 40, gold: [8, 18], r: 15, h: 38, range: 48, atkCd: 1.5, windup: 0.5, aggro: 290, ai: 'knight', heavy: true, blood: '#b06bff' },
 };
+
+// Crítico dos monstros: chance-base + bônus de Campeão, Chefe e perigo; multiplica o dano final.
+export const ENEMY_CRIT = { base: 0.12, elite: 0.08, champion: 0.07, boss: 0.06, perDanger: 0.008, max: 0.38, mult: 1.6, bossMult: 1.5 };
+
+export function enemyCritChance(e) {
+  if (!e) return ENEMY_CRIT.base;
+  const c = ENEMY_CRIT.base + (e.elite ? ENEMY_CRIT.elite : 0) + (e.champion ? ENEMY_CRIT.champion : 0) + (e.isBoss ? ENEMY_CRIT.boss : 0) + Math.max(0, (e.danger || 1) - 1) * ENEMY_CRIT.perDanger;
+  return Math.min(ENEMY_CRIT.max, c);
+}
 
 export class Enemy {
   constructor(game, type, x, y, danger, elite, elementalVariant = null) {
@@ -37,6 +48,7 @@ export class Enemy {
     this.blinkCd = 2; this.chargeCd = rand(2, 4);
   }
   get stunned() { return this.st.stun > 0 || this.st.freeze > 0; }
+  get critChance() { return enemyCritChance(this); }
   tickStatus(dt) {
     const g = this.g;
     this.anim += dt; this.moving = false;
@@ -45,13 +57,6 @@ export class Enemy {
       this.st.burn -= dt; this.st.burnTick += dt;
       if (Math.random() < dt * 14) g.particle(this.x + rand(-8, 8), this.y - rand(0, 18), rand(-8, 8), rand(-60, -30), rand(0.3, 0.6), rand(2, 3.5), chance(0.5) ? '#ff8a2a' : '#ffd24a');
       if (this.st.burnTick >= 0.5) { this.st.burnTick = 0; g.hitEnemy(this, this.st.burnDps * 0.5, { dot: true, color: '#ff9a3a' }); if (this.dead) return false; }
-    }
-    const D = g.dungeon;
-    if (D?.isOpenWorld && !this.isBoss && !this.isGuardian && !this.lavaImmune && D.isLavaAt(this.x, this.y)) {
-      const damage = this.maxHp * SURVIVAL_CONFIG.lavaDamagePctPerSecond * dt;
-      this.hp -= damage; this.lavaFeedback = (this.lavaFeedback || 0) + dt; this.lavaFeedbackDamage = (this.lavaFeedbackDamage || 0) + damage;
-      if (this.lavaFeedback >= 0.5) { this.lavaFeedback -= 0.5; g.addText(this.x, this.y - 24, '-' + Math.max(1, Math.round(this.lavaFeedbackDamage)), '#ff9a3a', 11); this.lavaFeedbackDamage = 0; }
-      if (this.hp <= 0) { g.killEnemy(this); return false; }
     }
     if (this.st.stun > 0) this.st.stun -= dt;
     if (this.st.freeze > 0) this.st.freeze -= dt;
@@ -62,25 +67,32 @@ export class Enemy {
       const f = Math.max(0, 1 - dt * 8); this.kb.x *= f; this.kb.y *= f;
       if (this.isBoss) this.clampRoom();
     }
+    const D = this.g.dungeon;
+    if (D?.isOpenWorld && !this.isBoss && !this.isGuardian && !this.lavaImmune && D.isLavaAt(this.x, this.y)) {
+      const damage = this.maxHp * SURVIVAL_CONFIG.lavaDamagePctPerSecond * dt;
+      this.hp -= damage; this.lavaFeedback = (this.lavaFeedback || 0) + dt; this.lavaFeedbackDamage = (this.lavaFeedbackDamage || 0) + damage;
+      if (this.lavaFeedback >= 0.5) { this.lavaFeedback -= 0.5; this.g.addText(this.x, this.y - 24, '-' + Math.max(1, Math.round(this.lavaFeedbackDamage)), '#ff9a3a', 11); this.lavaFeedbackDamage = 0; }
+      if (this.hp <= 0) { this.dead = true; return false; }
+    }
     return true;
   }
   update(dt) {
     if (this.dead) return;
     if (!this.tickStatus(dt)) return;
-    if (this.isGuardian) { if (this.guardianUpdate) this.guardianUpdate(dt); return; }
+    if (this.survivalAbility) updateSurvivalAbility(this, dt);
     if (this.isBoss) { this.bossUpdate(dt); return; }
     const g = this.g, p = g.player;
-    if (this.stunned) { this.windT = 0; this.leap = null; this.charge = null; this.chargeWind = 0; return; }
+    if (this.stunned) { this.windT = 0; this.leap = null; this.charge = null; this.chargeWind = 0; this.cancelCast(); return; }
     const d = dist(this.x, this.y, p.x, p.y);
     if (!this.alerted) {
       if (!p.dead && d < this.def.aggro && g.dungeon.los(this.x, this.y, p.x, p.y)) this.alert();
       else { this.wander(dt); return; }
     }
     if (p.dead) { this.wander(dt); return; }
-    if (d > this.def.aggro * 3.2) { this.alerted = false; return; }
+    if (d > this.def.aggro * 3.2) { this.alerted = false; this.cancelCast(); return; }
     const spd = this.speed * (this.st.slow > 0 ? 0.5 : 1);
     this.atkT -= dt;
-    if (this.survivalAbility) updateSurvivalAbility(this, dt);
+    if ((this.kit || this.cast) && this.kitUpdate(dt, d, p)) return;   // poderes dos reinos (realm-powers.js)
     this['ai_' + this.def.ai](dt, d, spd, p);
   }
   alert() {
@@ -103,10 +115,8 @@ export class Enemy {
   chase(dt, spd, p, zig) {
     const D = this.g.dungeon, d = dist(this.x, this.y, p.x, p.y);
     let tx = p.x, ty = p.y;
-    if (!this.lavaImmune && (!(d < 260 && D.los(this.x, this.y, p.x, p.y)) || (D.isOpenWorld && D.lineCrossesLava(this.x, this.y, p.x, p.y)))) {
-      const n = D.flowNext(this.x, this.y); if (n) { tx = n.x; ty = n.y; }
-      else if (D.isOpenWorld && D.lineCrossesLava(this.x, this.y, p.x, p.y)) { this.moving = false; return; }
-    } else if (zig && !this.lavaImmune) { const a = Math.atan2(p.y - this.y, p.x - this.x) + Math.sin(this.anim * 5) * 0.7; tx = this.x + Math.cos(a) * 50; ty = this.y + Math.sin(a) * 50; }
+    if (!(d < 260 && D.los(this.x, this.y, p.x, p.y))) { const n = D.flowNext(this.x, this.y); if (n) { tx = n.x; ty = n.y; } }
+    else if (zig) { const a = Math.atan2(p.y - this.y, p.x - this.x) + Math.sin(this.anim * 5) * 0.7; tx = this.x + Math.cos(a) * 50; ty = this.y + Math.sin(a) * 50; }
     this.steer(tx, ty, spd, dt);
   }
   away(dt, spd, p) {
@@ -145,7 +155,7 @@ export class Enemy {
       this.windT -= dt; this.facePlayer(p);
       if (this.windT <= 0 && los) {
         const t = d / this.def.proj * 0.6, a = Math.atan2(p.y + (p.moving ? Math.sin(p.moveA) * p.speed * t : 0) - this.y, p.x + (p.moving ? Math.cos(p.moveA) * p.speed * t : 0) - this.x);
-        g.enemyShot(this.x, this.y - 4, a, this.def.proj, this.dmg, 'arrowE'); g.sound.play('arrow');
+        g.enemyShot(this.x, this.y - 4, a, this.def.proj, this.dmg, this.shotKind || 'arrowE', { src: this, r: this.shotKind === 'rock' ? 7 : 6 }); g.sound.play('arrow');
       }
       return;
     }
@@ -211,11 +221,11 @@ export class Enemy {
     this.blinkCd -= dt;
     if (this.windT > 0) {
       this.windT -= dt; this.facePlayer(p);
-      if (this.windT <= 0 && los) { const a = Math.atan2(p.y - this.y, p.x - this.x); for (let k = -1; k <= 1; k++) g.enemyShot(this.x, this.y - 6, a + k * 0.24, this.def.proj, this.dmg, 'efire'); g.sound.play('fire'); }
+      if (this.windT <= 0 && los) { const a = Math.atan2(p.y - this.y, p.x - this.x); for (let k = -1; k <= 1; k++) g.enemyShot(this.x, this.y - 6, a + k * 0.24, this.def.proj, this.dmg, this.shotKind || 'efire', { src: this }); g.sound.play(this.shotKind && this.shotKind !== 'efire' ? 'eshot' : 'fire'); }
       return;
     }
     if (d < 120 && this.blinkCd <= 0) {
-      const s = g.findSpotNear(p.x, p.y, 150, 250, true, this);
+      const s = g.findSpotNear(p.x, p.y, 150, 250, true);
       if (s) { g.spawnFx(this.x, this.y, '#ff4a1a'); this.x = s.x; this.y = s.y; g.spawnFx(this.x, this.y, '#ff4a1a'); g.sound.play('teleport'); this.blinkCd = 5; return; }
       this.blinkCd = 1;
     }
@@ -250,3 +260,6 @@ export class Enemy {
     if (this.alertFx > 0) { g.font = 'bold 16px Georgia,serif'; g.textAlign = 'center'; g.fillStyle = '#ff4a3a'; g.strokeStyle = '#000'; g.lineWidth = 3; g.strokeText('!', this.x, top - 6 - (0.7 - this.alertFx) * 10); g.fillText('!', this.x, top - 6 - (0.7 - this.alertFx) * 10); }
   }
 }
+
+// poderes dos reinos do mapa aberto (ver combat/realm-powers.js)
+mixin(Enemy, realmPowerMethods);

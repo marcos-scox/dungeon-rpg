@@ -63,7 +63,7 @@ export class IDBBackend {
   // lê os registros de todos os slots (lista de personagens)
   readAll(stores) { return this.tx(stores, 'readonly', t => { const out = {}; for (const s of stores) { const r = t.objectStore(s).getAll(); r.onsuccess = () => { for (const rec of r.result || []) { if (!rec || typeof rec.slot !== 'string' || rec.slot === GLOBAL_SLOT) continue; (out[rec.slot] = out[rec.slot] || {})[s] = rec.data; } }; } return out; }); }
   readAtlas(slot) { return this.tx([ATLAS_STORE], 'readonly', t => { const out = {}; const r = t.objectStore(ATLAS_STORE).getAll(atlasRange(slot)); r.onsuccess = () => { for (const rec of r.result || []) if (rec && rec.slot === slot && typeof rec.key === 'string') out[rec.key] = rec.data; }; return out; }); }
-  atlasCounts() { return this.tx([ATLAS_STORE], 'readonly', t => { const out = {}; const r = t.objectStore(ATLAS_STORE).getAllKeys(); r.onsuccess = () => { for (const k of r.result || []) { const id = String(k), sep = id.indexOf('|'), sl = sep < 0 ? id : id.slice(0, sep); if (id.slice(sep + 1) === 'survival:world') continue; out[sl] = (out[sl] || 0) + 1; } }; return out; }); }
+  atlasCounts() { return this.tx([ATLAS_STORE], 'readonly', t => { const out = {}; const r = t.objectStore(ATLAS_STORE).getAllKeys(); r.onsuccess = () => { for (const k of r.result || []) { const sl = String(k).split('|')[0]; out[sl] = (out[sl] || 0) + 1; } }; return out; }); }
   // grava seções do personagem, andares do atlas e (opcionalmente) as configurações globais em uma única transação
   write(slot, map, atlas, clearAtlas, global) {
     const names = Object.keys(map), ak = atlas ? Object.keys(atlas) : [], useA = ak.length > 0 || !!clearAtlas;
@@ -101,7 +101,7 @@ export class LocalBackend {
   read(slot, stores) { const out = {}; for (const s of stores) out[s] = this.get(this.key(slot, s)); return Promise.resolve(out); }
   readAll(stores) { const out = {}; for (const sl of this.slots()) { out[sl] = {}; for (const s of stores) out[sl][s] = this.get(this.key(sl, s)); } return Promise.resolve(out); }
   readAtlas(slot) { const v = this.get(this.key(slot, ATLAS_STORE)); return Promise.resolve(v && typeof v === 'object' ? v : {}); }
-  atlasCounts() { const out = {}; for (const sl of this.slots()) { const v = this.get(this.key(sl, ATLAS_STORE)); out[sl] = v && typeof v === 'object' ? Object.keys(v).filter(k => k !== 'survival:world').length : 0; } return Promise.resolve(out); }
+  atlasCounts() { const out = {}; for (const sl of this.slots()) { const v = this.get(this.key(sl, ATLAS_STORE)); out[sl] = v && typeof v === 'object' ? Object.keys(v).length : 0; } return Promise.resolve(out); }
   write(slot, map, atlas, clearAtlas, global) {
     try {
       for (const n in map) this.ls.setItem(this.key(slot, n), JSON.stringify(map[n]));
@@ -128,7 +128,7 @@ export class MemoryBackend {
   read(slot, stores) { const o = {}, m = this.m[slot] || {}; for (const s of stores) o[s] = m[s] === undefined ? undefined : JSON.parse(m[s]); return Promise.resolve(o); }
   readAll(stores) { const o = {}; for (const sl in this.m) { if (sl === GLOBAL_SLOT) continue; o[sl] = {}; for (const s of stores) o[sl][s] = this.m[sl][s] === undefined ? undefined : JSON.parse(this.m[sl][s]); } return Promise.resolve(o); }
   readAtlas(slot) { const o = {}, a = this.a[slot] || {}; for (const k in a) o[k] = JSON.parse(a[k]); return Promise.resolve(o); }
-  atlasCounts() { const o = {}; for (const sl in this.a) o[sl] = Object.keys(this.a[sl]).filter(k => k !== 'survival:world').length; return Promise.resolve(o); }
+  atlasCounts() { const o = {}; for (const sl in this.a) o[sl] = Object.keys(this.a[sl]).length; return Promise.resolve(o); }
   write(slot, map, atlas, clearAtlas, global) {
     const m = this.slot(slot); for (const n in map) m[n] = JSON.stringify(map[n]);
     if (clearAtlas) this.a[slot] = {}; const a = this.a[slot] = this.a[slot] || {}; for (const k in atlas || {}) a[k] = JSON.stringify(atlas[k]);

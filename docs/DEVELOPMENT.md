@@ -16,14 +16,15 @@
 | `js/core/` | `game.js` (classe Game, laço, estados, teclado), `session.js` (fluxo de jogo), `physics.js` (movimento e colisão), `input.js` (teclado, mouse e toque), `game-state.js` (estado inicial), `utils.js`, `encoding.js`, `mixin.js` |
 | `js/audio/` | `sound.js`: Web Audio API |
 | `js/character/` | `player.js` (classe Player), `races.js`, `classes.js`, `attributes.js`, `skills.js` (dados e execução das habilidades) |
-| `js/combat/` | `combat.js`, `damage.js`, `projectiles.js`, `enemies.js`, `bosses.js` |
+| `js/combat/` | `combat.js`, `damage.js`, `projectiles.js`, `enemies.js`, `bosses.js`, `realm-powers.js` (poderes dos reinos), `hazards.js` (perigos de chão) |
 | `js/dungeon/` | `dungeon.js` (classe Dungeon), `map-generator.js`, `fog-of-war.js`, `exploration.js` (atlas), `dungeons.js` (dados), `tiles.js` |
 | `js/inventory/` | `items.js`, `backpack.js`, `equipment.js`, `loot.js` |
 | `js/economy/` | `economy.js` (configuração e preços), `shop-generator.js`, `market.js` |
 | `js/progression/` | `achievements.js`: missões e conquistas |
 | `js/persistence/` | `database.js`, `save-system.js`, `load-system.js`, `validation.js`, `migration.js`, `save-format.js`, `save-file.js`, `game-save.js` |
-| `js/render/` | `renderer.js`, `effects.js`, `dungeon-render.js`, `hero-sprite.js`, `enemy-sprites.js`, `atlas-render.js`, `draw-utils.js` |
-| `js/ui/` | `ui.js` (classe UI), `menus.js`, `character-creation.js`, `settings-screen.js`, `hud.js`, `inventory-screen.js`, `character-screen.js`, `market-screen.js`, `map-screen.js`, `icons.js`, `dom.js` |
+| `js/render/` | `renderer.js`, `effects.js`, `dungeon-render.js`, `hero-sprite.js`, `hero-weapon.js` (arma equipada na mão), `enemy-sprites.js`, `atlas-render.js`, `draw-utils.js` |
+| `js/world/` | `world.js`, `world-data.js`, `world-generator.js`, `world-render.js`, `survival.js`, `realm-bosses.js` (Guardiões), `npcs.js` (NPCs e diálogos) |
+| `js/ui/` | `ui.js` (classe UI), `menus.js`, `character-creation.js`, `settings-screen.js`, `hud.js`, `inventory-screen.js`, `character-screen.js` (inclui Aparência), `market-screen.js`, `map-screen.js`, `dialogue.js` (diálogo com NPCs), `icons.js`, `dom.js` |
 
 ### Classes divididas por sistema (mixins)
 
@@ -78,6 +79,11 @@ Dentro desses métodos, `this` é a instância da classe, como em qualquer méto
 - **Item ou consumível:** em `inventory/items.js`. Ícones novos precisam entrar em `ITEM_ICONS` (`persistence/save-format.js`), porque a validação recusa ícones desconhecidos.
 - **Inimigo:** dados em `ENEMIES` e comportamento `ai_<tipo>` em `combat/enemies.js`, sprite em `SPR` (`render/enemy-sprites.js`) e inclusão na lista `enemies` da masmorra (`dungeon/dungeons.js`).
 - **Chefe:** dados em `BOSSES` e padrões em `Boss.pattern` (`combat/bosses.js`).
+- **Poder de reino:** acrescente `[id, min, max, los]` em `REALM_KITS` e o método `pw_<id>` em `combat/realm-powers.js`. Para um perigo novo de chão, crie o tipo em `updateHazards` e `drawHazard` (`combat/hazards.js`).
+- **Guardião de reino:** dados em `REALM_BOSSES` e padrões em `RealmBoss.pattern` (`world/realm-bosses.js`).
+- **NPC:** acrescente a definição (raça, classe, `look`, `weapon`, `dialog`) em `world/npcs.js` e a posição em `setupSurvivalNpcs` ou `setupDungeonNpc`. Ações de diálogo ficam em `npcAction`.
+- **Runa:** consumível com `rune: true` em `CONSUMABLE` e ícone em `drawIcon` (`ui/icons.js`); o reino de origem fica em `RUNE_BY_REALM`.
+- **Pose da arma na mão:** ajuste `WEAPON_POSES` (`render/hero-weapon.js`). Coordenadas relativas à caixa visível do quadro: `hx`/`hy` de 0 a 1, `ang` em radianos.
 - **Economia:** todos os números do mercado ficam em `MARKET_CONFIG` (`economy/economy.js`).
 
 ## Verificações antes de publicar
@@ -116,6 +122,15 @@ python -m http.server 8000
 - Exportar/importar um save da Fase 1 sem `progress.survival`: deve carregar com recordes zerados; um save novo deve persistir e restaurar `progress.survival`.
 - Testar HUD da partida e tela de resultado em celular, retrato e paisagem, sem conteúdo fora da viewport.
 
+### Verificações específicas da versão 1.5
+
+- Equipar armas de tipos diferentes (espada, montante, machado, maça, cajado, varinha, orbe, arcos e besta) e conferir a arma na mão andando nas quatro direções e atacando.
+- Personagem → Aparência: trocar a skin, aplicar cor e intensidade, recarregar a página e conferir que o visual voltou igual.
+- Sobrevivência: conversar com os quatro NPCs da Encruzilhada e com um vigia; vender runas para a Lyra (80%) e no Mercado (100%).
+- Em cada reino, observar os três poderes das criaturas e os avisos vermelhos; em Velhapedra, matar um golem e contar 5 golems pequenos.
+- Desafiar cada Guardião: a arena deve impedir a saída, a fúria começa com metade da vida e, ao vencer, a arena some e o santuário pode ser ativado.
+- Masmorras: monstros ainda deixam ouro; o Explorador Ferido aparece no primeiro andar.
+
 ## Pendências conhecidas
 
 - Algumas funções ainda são longas e podem ser divididas com cuidado no futuro:
@@ -125,3 +140,4 @@ python -m http.server 8000
   - `drawIcon` (`ui/icons.js`);
   - a tabela de sprites `SPR`.
 - Abrir o `index.html` direto do disco (`file://`) não funciona, porque os navegadores bloqueiam ES Modules nesse modo. Use um servidor local (veja o README).
+- As folhas de personagem têm a arma original pintada na arte. A arma equipada é desenhada por cima, na mesma pose; quando o item é menor que a arma original (varinha no lugar do cajado, por exemplo), um pedaço da arma pintada ainda aparece. A solução definitiva é ter folhas sem arma.

@@ -48,10 +48,62 @@ Cada nível dá 3 pontos de atributo, distribuídos na tela do personagem. O ní
 - **Paredes rachadas** escondem salas secretas com um baú especial. Encoste nelas para revelar a passagem.
 - O **Pergaminho de Retorno** leva você ao acampamento sem perder o andar, e dá para retomar depois.
 - Ao **morrer**, você perde 20% do ouro e a masmorra recomeça do primeiro andar. Nível e itens são mantidos.
+- No primeiro andar de cada masmorra, o **Explorador Ferido** dá dicas sobre o chefe. Aproxime-se e aperte **E** para conversar.
+- Nas masmorras, os monstros continuam deixando **ouro**.
+- **Crítico dos monstros:** todo monstro pode acertar um golpe crítico (o texto aparece em vermelho, "CRÍTICO"). A chance é de 12% para monstros comuns e sobe para Campeões (+8%), Campeões de onda (+7%), chefes (+6%) e com o perigo da região, até 38%. O crítico multiplica o dano por 1,6 (1,5 nos chefes). Armadura, resistência, Defesa Absoluta e Pele de Pedra reduzem o dano depois do crítico.
 
 ## Sobrevivência
 
 Na Sobrevivência, você começa explorando imediatamente: não há ondas, preparação ou intervalo. O mundo possui covis fixos; os monstros só despertam quando o herói se aproxima por um caminho alcançável, nunca do outro lado de um rio sem ponte. Cada covil abriga de 2 a 5 criaturas e há no máximo 30 inimigos vivos. Ao morrer, um monstro retorna ao covil após 30 segundos; se o herói se afastar mais de 30 tiles, ele desaparece sem contar como eliminação nem gerar saque. A HUD mostra os covis despertos, tempo, eliminações e pontos; a morte não retira ouro nem altera uma expedição de masmorra suspensa.
+
+### Runas
+
+No mapa aberto, os monstros deixam **runas** no lugar de ouro (o herói puxa as runas ao passar perto, como o ouro). Cada reino tem a sua runa:
+
+| Runa | Origem | Valor no mercado |
+|---|---|---|
+| Fragmento de Runa | Encruzilhada | ◆ 8 |
+| Runa do Vento | Altavento | ◆ 12 |
+| Runa da Maré | Maréluz | ◆ 18 |
+| Runa da Pedra | Velhapedra | ◆ 26 |
+| Runa do Fogo | Ignara | ◆ 36 |
+| Runa Ancestral | Guardiões dos reinos | ◆ 250 |
+
+Monstros comuns deixam 1 runa (80% de chance), Campeões deixam 2 ou 3 (mais 2 nos Campeões de onda) e cada Guardião deixa de 8 a 12 runas do reino e 1 ou 2 Runas Ancestrais. As runas empilham até 99 por espaço da mochila e não podem ser usadas: venda no **Mercado de Umbra** (acampamento), que paga o valor cheio no quadro "Comprador de runas", ou para **Lyra**, na Encruzilhada, que paga 80% na hora.
+
+### Poderes dos monstros de cada reino
+
+Todo poder tem um aviso (área ou linha vermelha) antes de acontecer, e a esquiva atravessa os golpes.
+
+| Reino | Poderes |
+|---|---|
+| **Ignara (fogo)** | Bola de fogo que explode e deixa chamas · chamas no chão que queimam e **cortam a cura** (cura, regeneração e roubo de vida rendem só 30% enquanto durar) · investida que causa dano, queima e deixa um rastro de fogo |
+| **Velhapedra (pedra)** | Salto que cai sobre você com dano em área · arremesso de pedras em arco · **todo golem que morre se parte em 5 golems pequenos**, rápidos e frágeis |
+| **Maréluz (água)** | Jato de água que empurra · correnteza que deixa lento e arrasta · redemoinho em área que puxa você para perto do monstro |
+| **Altavento (vento)** | Tornado que persegue você e arremessa longe · esfera de ar gigante com empurrão forte · salto com dano em área |
+
+Os ataques à distância comuns também usam o elemento do reino (água em Maréluz, lâminas de vento em Altavento, pedras em Velhapedra). Atordoar ou congelar um monstro interrompe o poder que ele está preparando.
+
+### Guardiões dos reinos
+
+Cada reino tem um chefe no seu santuário. Toque no santuário para desafiá-lo: um **selo de runas fecha uma arena** em volta do santuário e só se abre quando o Guardião cair. Com metade da vida, ele entra em fúria e ataca mais rápido. Derrotado, o santuário pode ser ativado para restaurar 45% da vida e da mana.
+
+| Guardião | Reino | Ataques principais |
+|---|---|---|
+| Aeral, a Harpia do Vendaval | Altavento | Leque de tornados, esferas de ar gigantes, salto com anel de lâminas de vento, espiral de lâminas, chama harpias |
+| Náyade, Espírito da Maré | Maréluz | Jatos de água giratórios, redemoinho gigante com bolhas, marés que arrastam, anel de bolhas, chama espíritos |
+| Gor-Mol, o Golem de Pedra | Velhapedra | Salto com onda de choque, chuva de pedras, chama golems pequenos; ao morrer, se parte em 5 golems pequenos |
+| Ssar, a Salamandra de Magma | Ignara | Rajada de bolas de fogo, campo de magma, investidas em sequência com rastro de fogo, chama salamandras |
+
+### Moradores da Encruzilhada
+
+Os NPCs têm um balão "…" até a primeira conversa. Chegue perto e aperte **E** (ou o botão **USAR** no celular). No diálogo, **1–5** escolhem uma opção, **Enter** avança e **Esc** fecha.
+
+- **Lyra, a Mercadora de Runas:** compra suas runas por 80% do valor e explica cada uma.
+- **Mestre Orin, o Cronista:** descreve os poderes das criaturas e o Guardião de cada reino.
+- **Bram, o Ferreiro:** comenta a arma equipada e ensina a mudar a aparência.
+- **Sentinela Kael:** explica as arenas dos Guardiões e dá dicas de sobrevivência.
+- **Vigias dos santuários** (um em cada reino): avisam como luta o Guardião daquele santuário.
 
 ## Atlas e neblina de guerra
 
@@ -64,6 +116,18 @@ Tudo o que você vê fica registrado no Atlas: salas, corredores, portas, baús,
 - Clique duas vezes em um item para equipar ou usar.
 - No acampamento, selecione um item no inventário para **vender**.
 - A **mochila** tem 30 espaços e ganha +10 a cada 10 níveis (nos níveis 11, 21, 31...). Cheia, ela não coleta novos itens até você liberar espaço.
+- A **arma equipada aparece na mão** do herói, com o formato do item (espada, montante, machado, maça, cajado, varinha, orbe, arco, arco longo ou besta). A raridade muda o metal e a gema, e armas épicas e lendárias brilham. Sem arma equipada, o herói fica de mãos vazias.
+- No acampamento, itens empilhados (poções, runas) têm o botão **Vender tudo**.
+
+## Aparência
+
+Na tela **Personagem (C) → Aparência**:
+
+- **Skin:** use o visual de qualquer uma das cinco raças com a sua classe. É só aparência: a raça do personagem, os atributos e a habilidade racial não mudam.
+- **Cor da skin:** escolha uma das cores prontas ou qualquer cor no seletor e ajuste a **intensidade** (0% a 100%). A cor mantém o sombreado da arte.
+- **Restaurar visual original** volta à skin da sua raça, sem cor.
+
+A aparência é salva com o personagem e aparece no jogo, nos retratos, no acampamento e no arquivo exportado.
 
 ## Mercado
 
@@ -72,6 +136,7 @@ Tudo o que você vê fica registrado no Atlas: salas, corredores, portas, baús,
 - O preço sobe com a raridade, o nível e a qualidade dos atributos. A tela de detalhes explica como o preço foi calculado.
 - Itens acima do seu nível podem ser comprados e guardados, mas só podem ser equipados ao atingir o nível necessário.
 - Vender ao comerciante rende no máximo 25% do preço de compra. As masmorras continuam sendo o melhor caminho para ficar rico.
+- O quadro **Comprador de runas** mostra as runas da mochila e compra todas de uma vez pelo valor cheio.
 
 ## Missões e conquistas
 
@@ -82,9 +147,3 @@ A tela do personagem mostra as missões (purificar cada masmorra e chegar ao and
 - O progresso é salvo automaticamente neste navegador e o indicador "Progresso salvo" aparece no canto da tela.
 - Em **Configurações → Exportar personagem**, baixe um arquivo de segurança ou leve o personagem para outro aparelho com **Importar**.
 - Limpar os dados do navegador apaga os personagens. Exporte antes.
-
-### Marcos e poderes da Sobrevivência v2
-
-O mapa não é salvo a cada passo. Ao encontrar um Marco do Cartógrafo, pressione **E** para registrar a exploração atual; o registro fica associado somente ao personagem. Morrer, sair ou recarregar descarta a exploração posterior ao último marco, enquanto a área registrada permanece azul no mapa. Os marcos, santuários e a posição do herói aparecem no mapa `M`.
-
-Cada reino possui quatro criaturas elementais com identidade e poder próprio. Os poderes mostram o nome e uma área/linha de aviso antes de causar dano. A ameaça e a chance de elite crescem com os minutos ativos. Guardiões de santuário são encontros opcionais com padrões de chefe e não alteram a progressão das masmorras.

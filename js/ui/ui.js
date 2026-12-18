@@ -6,6 +6,7 @@ import { $, esc } from '../core/utils.js';
 import { RARITY } from '../inventory/items.js';
 import { MAX_CHARACTERS } from '../persistence/save-format.js';
 import { creationMethods } from './character-creation.js';
+import { dialogueMethods } from './dialogue.js';
 import { characterScreenMethods } from './character-screen.js';
 import { setUiSound } from './dom.js';
 import { hudMethods } from './hud.js';
@@ -92,6 +93,7 @@ export class UI {
     on('char-name-save', () => this.saveNameEdit());
     on('char-name-cancel', () => this.cancelNameEdit());
     on('map-close', () => this.closeModal());
+    on('npc-close', () => this.closeNpcDialog());
     on('inv-sort', () => { g.player.bag.sort(); this.renderInventory(); g.save('inventory'); });
     on('btn-inv', () => this.toggleModal('inv'));
     on('btn-char', () => this.toggleModal('char'));
@@ -161,6 +163,7 @@ export class UI {
   }
   closeModal(silent) {
     for (const id of ['pnl-inv', 'pnl-char', 'pnl-map', 'pnl-market']) $(id).classList.add('hidden');
+    if (this.npc) { clearInterval(this.npcTimer); this.npcTyping = false; this.npc = null; $('npc-dlg').classList.add('hidden'); }
     const had = !!this.g.modal; this.g.modal = null;
     if (had && !silent) this.g.save();
     if (this.g.state === 'camp') this.renderCamp();
@@ -169,4 +172,4 @@ export class UI {
 }
 
 // cada sistema acrescenta seus métodos à classe (ver docs/DEVELOPMENT.md)
-mixin(UI, menuMethods, creationMethods, settingsMethods, marketScreenMethods, hudMethods, inventoryScreenMethods, characterScreenMethods, mapScreenMethods);
+mixin(UI, menuMethods, creationMethods, settingsMethods, marketScreenMethods, hudMethods, inventoryScreenMethods, characterScreenMethods, mapScreenMethods, dialogueMethods);

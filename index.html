@@ -39,6 +39,7 @@
         <span id="survival-phase">Explorando</span><span>Tempo <b id="survival-time">00:00</b></span>
         <span><b id="survival-kills">0</b> eliminações · <b id="survival-score">0</b> pts</span>
         <span>Multiplicador de reino <b id="survival-multiplier">×1,0</b></span>
+        <span>Runas <b id="survival-runes">0</b> · <span class="gold">◆ <b id="survival-runes-value">0</b></span></span>
         <span id="survival-record">Recorde 0 pts</span>
       </div>
       <canvas id="minimap" width="160" height="160" title="Abrir mapa (M)"></canvas>
@@ -184,8 +185,9 @@
     <div class="dungeon-mode-screen">
       <header class="dungeon-mode-head"><div><div class="side-eyebrow">Modo selecionado</div><h1>SOBREVIVÊNCIA</h1><p>Um mundo aberto contínuo, com quatro reinos ligados por estradas e pontes.</p></div><button class="btn sm" id="survival-back-lobby">← Voltar ao lobby</button></header>
       <section class="camp-dungeons panel"><div class="camp-dungeons-head"><div><div class="side-eyebrow">Regras da expedição</div><h2>Covis de monstros</h2></div><div class="camp-status"><span class="status-pulse"></span><span>Mundo determinístico</span></div></div>
-        <p class="muted">Comece explorando a Encruzilhada dos Exilados: não existem ondas nem intervalo de preparação. Os monstros despertam quando você se aproxima dos covis espalhados pelos quatro reinos; cada covil abriga de 2 a 5 criaturas e há no máximo 30 inimigos vivos. Depois de eliminados, os monstros retornam em 30 segundos. Rios só podem ser atravessados por pontes e a lava continua perigosa.</p>
-        <div class="mode-grid"><div class="mode-card mode-dungeons"><span class="mode-art">✦</span><span class="mode-card-body"><b>Quatro reinos</b><small>Perigo crescente do centro para o fogo.</small></span></div><div class="mode-card mode-dungeons"><span class="mode-art">⌁</span><span class="mode-card-body"><b>Sem carregamentos</b><small>Estradas, rios e fronteiras formam um único mapa.</small></span></div></div>
+        <p class="muted">Comece explorando a Encruzilhada dos Exilados: não há ondas nem preparação. Os monstros despertam quando você se aproxima dos covis espalhados pelos quatro reinos; cada covil abriga de 2 a 5 criaturas e há no máximo 30 inimigos vivos. Depois de eliminados, eles retornam em 30 segundos. Rios só podem ser atravessados por pontes e a lava é perigosa.</p>
+        <p class="muted">As criaturas de cada reino usam o poder do reino (fogo, pedra, água e vento) e deixam <b>runas</b> para vender no Mercado de Umbra. Cada santuário guarda um <b>Guardião</b>. Converse com os moradores da Encruzilhada para saber mais.</p>
+        <div class="mode-grid"><div class="mode-card mode-dungeons"><span class="mode-art">✦</span><span class="mode-card-body"><b>Quatro reinos</b><small>Perigo crescente do centro para o fogo. Cada reino tem poderes e um Guardião.</small></span></div><div class="mode-card mode-dungeons"><span class="mode-art">◆</span><span class="mode-card-body"><b>Runas</b><small>Os monstros deixam runas do reino. Venda no mercado ou para a Lyra.</small></span></div></div>
         <div class="actions"><button class="btn primary" id="survival-start">Entrar na Encruzilhada</button></div>
       </section>
     </div>
@@ -260,7 +262,8 @@
               <tr><td><span class="kbd">4</span></td><td>Habilidade racial (sem custo de mana)</td></tr>
               <tr><td><span class="kbd">Shift</span> / <span class="kbd">K</span></td><td>Esquiva (fica invulnerável por um instante)</td></tr>
               <tr><td><span class="kbd">Q</span> / <span class="kbd">R</span></td><td>Poção de vida / Poção de mana</td></tr>
-              <tr><td><span class="kbd">E</span></td><td>Interagir (baús, escadas, portais)</td></tr>
+              <tr><td><span class="kbd">E</span></td><td>Interagir (baús, escadas, portais, conversar com NPCs)</td></tr>
+              <tr><td><span class="kbd">1</span>–<span class="kbd">5</span> / <span class="kbd">Esc</span></td><td>No diálogo: escolher opção / fechar</td></tr>
               <tr><td><span class="kbd">I</span> <span class="kbd">C</span> <span class="kbd">M</span></td><td>Inventário · Personagem · Mapa</td></tr>
               <tr><td><span class="kbd">Esc</span> / <span class="kbd">P</span></td><td>Pausa</td></tr>
             </table>
@@ -283,6 +286,10 @@
               <li>Cada masmorra tem 3 andares; no último vive um chefe. Derrotá-lo libera a próxima masmorra.</li>
               <li>Ao subir de nível você ganha 3 pontos de atributo (tela Personagem).</li>
               <li>Nas masmorras, morrer faz você perder 20% do ouro e recomeçar a masmorra. Na Sobrevivência, a morte encerra a partida sem essa penalidade.</li>
+              <li>A arma que você equipa aparece na mão do herói. Em Personagem → Aparência, troque a skin e a cor da skin (só visual).</li>
+              <li>Monstros podem acertar golpes críticos (CRÍTICO em vermelho). Campeões, chefes e regiões perigosas critam mais.</li>
+              <li>No mapa aberto, os monstros deixam runas em vez de ouro. Venda no Mercado de Umbra (valor cheio) ou para a Lyra, na Encruzilhada (80%).</li>
+              <li>Chamas de Ignara cortam a sua cura; correntezas e redemoinhos de Maréluz arrastam; golems de Velhapedra se partem em 5; tornados de Altavento perseguem você.</li>
               <li>O progresso é salvo sozinho neste navegador. Em Configurações você pode exportar um arquivo de backup, importá-lo em outro aparelho ou excluir o salvamento.</li>
             </ul>
           </div>
@@ -358,6 +365,17 @@
           <div id="char-id"><div class="char-name-row"><span id="char-name"></span><button class="char-name-edit" id="char-name-edit" title="Editar nome" aria-label="Editar nome">✎</button></div><div id="char-name-editor" class="char-name-editor hidden"><input id="char-name-input" maxlength="24" autocomplete="off" aria-label="Novo nome"><div><button class="btn xs primary" id="char-name-save">Confirmar</button><button class="btn xs" id="char-name-cancel">Cancelar</button></div><small id="char-name-error" class="char-name-error"></small></div><div id="char-id-meta"></div></div>
           <div id="char-attrs" style="width:100%"></div>
           <div class="pts" id="char-points"></div>
+          <section class="look-box" id="look-box" aria-labelledby="look-title">
+            <h3 id="look-title">Aparência</h3>
+            <p class="muted small">Só visual: raça, classe e atributos não mudam.</p>
+            <div class="look-label">Skin</div>
+            <div class="look-skins" id="look-skins" role="radiogroup" aria-label="Skin do personagem"></div>
+            <div class="look-label">Cor da skin</div>
+            <div class="look-swatches" id="look-swatches"></div>
+            <div class="look-row"><label class="look-color"><input type="color" id="look-color" value="#c9a24a" aria-label="Escolher cor"><span>Cor personalizada</span></label></div>
+            <label class="look-row look-tint"><span>Intensidade</span><input type="range" id="look-tint" min="0" max="100" step="5" value="0" aria-label="Intensidade da cor"><b id="look-tint-val">0%</b></label>
+            <button class="btn xs" id="look-reset">Restaurar visual original</button>
+          </section>
         </div>
         <div>
           <h3 style="margin-top:0">Estatísticas</h3><div class="dstats" id="char-derived"></div>
@@ -391,9 +409,22 @@
         <span id="mk-bag" class="bagpill"></span>
       </div>
       <div class="mk-tabs" id="mk-tabs" role="tablist"></div>
+      <div class="mk-runes" id="mk-runes"></div>
       <div class="mk-body">
         <div class="mk-list" id="mk-list"></div>
         <div class="mk-detail detail-col" id="mk-detail"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Diálogo com NPC ================= -->
+  <div id="npc-dlg" class="hidden" role="dialog" aria-modal="true" aria-labelledby="npc-name">
+    <div class="panel npc-box">
+      <div class="npc-por"><canvas id="npc-portrait" width="120" height="120"></canvas></div>
+      <div class="npc-main">
+        <div class="npc-head"><b id="npc-name"></b><span id="npc-title" class="muted small"></span><button class="x" id="npc-close" title="Fechar (Esc)">✕</button></div>
+        <p id="npc-text" aria-live="polite"></p>
+        <div id="npc-opts" class="npc-opts"></div>
       </div>
     </div>
   </div>

@@ -93,6 +93,7 @@ export const inventoryScreenMethods = {
     else {
       btns.appendChild(mk(it.kind === 'equip' ? 'Equipar' : 'Usar', 'btn sm primary', () => this.primaryAction(it)));
       if (g.state === 'camp') btns.appendChild(mk(`Vender ◆${fmt(it.value)}`, 'btn sm', () => { g.sell(it); if (!p.bag.items.includes(it)) this.sel = null; this.renderInventory(); }));
+      if (g.state === 'camp' && it.kind === 'consumable' && it.qty > 1) btns.appendChild(mk(`Vender tudo ◆${fmt(it.value * it.qty)}`, 'btn sm', () => { g.sell(it, true); this.sel = null; this.renderInventory(); }));
       btns.appendChild(mk('Descartar', 'btn sm danger', () => {
         const doIt = () => { p.bag.remove(it); this.sel = null; this.renderInventory(); g.save(); g.toast('Item descartado'); };
         if (it.rarity >= 2 || it.qty > 1) this.dialog('Descartar item', `Descartar ${it.name}${it.qty > 1 ? ' (×' + it.qty + ')' : ''}? Esta ação não pode ser desfeita.`, doIt, 'Descartar'); else doIt();

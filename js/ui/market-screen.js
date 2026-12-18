@@ -26,6 +26,8 @@ export const marketScreenMethods = {
       el.appendChild(row);
     }
     if (!avail.length) el.innerHTML = '<div class="mk-empty">Estoque esgotado. Volte na próxima renovação.</div>';
+    const rs = g.runeSummary(1);
+    if (rs.count) { const r = document.createElement('div'); r.className = 'shop-item'; r.style.cursor = 'pointer'; r.innerHTML = `<img src="${iconURL('rune_fire', RARITY[2].color)}" alt=""><div class="si-main"><div class="si-name" style="color:#9fe8ff">${rs.count} runa(s) na mochila</div><div class="si-sub">O comerciante compra pelo valor cheio</div></div><span class="price">◆ ${fmt(rs.total)}</span>`; r.addEventListener('click', () => { this.mkTab = 'all'; this.openModal('market'); }); el.prepend(r); }
     this.marketClock();
   },
   marketClock() {
@@ -74,7 +76,16 @@ export const marketScreenMethods = {
       list.appendChild(row);
     }
     this.renderMarketDetail();
+    this.renderRuneBuyer();
     this.marketClock();
+  },
+  // comprador de runas: as runas do mapa aberto são vendidas aqui pelo valor cheio
+  renderRuneBuyer() {
+    const g = this.g, el = $('mk-runes'); if (!el) return;
+    const s = g.runeSummary(1);
+    if (!s.count) { el.innerHTML = `<span class="mk-runes-t">Comprador de runas</span><span class="muted small">Monstros do mapa aberto (Sobrevivência) deixam runas. Traga-as aqui para vender pelo valor cheio.</span>`; return; }
+    el.innerHTML = `<span class="mk-runes-t">Comprador de runas</span><div class="mk-runes-list">${s.list.map(r => `<span class="mk-rune" title="${esc(r.name)}: ◆ ${r.unit} cada"><img src="${iconURL(r.icon, RARITY[r.rarity].color)}" alt=""><b>${r.qty}</b><small>◆ ${fmt(r.unit * r.qty)}</small></span>`).join('')}</div>`;
+    el.appendChild(mk(`Vender ${s.count} runa(s) por ◆ ${fmt(s.total)}`, 'btn sm primary', () => { if (g.sellRunes(1, null, 'O mercador')) this.renderMarket(); }));
   },
   renderMarketDetail() {
     const g = this.g, p = g.player, l = g.marketLot(this.mkSel), el = $('mk-detail');

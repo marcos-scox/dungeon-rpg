@@ -28,3 +28,11 @@
 .mk-empty{padding:18px;text-align:center;color:var(--muted);font-size:13px}
 @media (max-width:900px){.mk-body{grid-template-columns:1fr}.mk-detail{border-left:none;border-top:1px solid var(--line);padding:10px 0 0}.mk-list{max-height:none}}
 @media (max-width:560px){.mk-row{grid-template-columns:36px 1fr}.mk-row img{width:36px;height:36px}.mk-row .r{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center}}
+
+/* ---------- comprador de runas ---------- */
+.mk-runes{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 14px 8px;padding:8px 10px;border:1px solid #2f5560;border-radius:4px;background:linear-gradient(90deg,rgba(20,50,60,.45),rgba(20,14,10,.4))}
+.mk-runes-t{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#9fe8ff}
+.mk-runes-list{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.mk-rune{display:inline-flex;align-items:center;gap:4px;padding:2px 7px 2px 2px;border:1px solid #2a3d44;border-radius:12px;background:#0d1214;font-size:12px}
+.mk-rune img{width:22px;height:22px}
+.mk-rune small{color:var(--gold2)}
