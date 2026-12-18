@@ -29,7 +29,7 @@ export function locationLabel(w) {
 export function saveSummary(s) {
   if (!s || !s.character) return null;
   const c = s.character;
-  const floors = s.atlas && s.atlas.floors ? Object.keys(s.atlas.floors).length : 0;
+  const floors = s.atlas && s.atlas.floors ? Object.keys(s.atlas.floors).filter(k => k !== 'survival:world').length : 0;
   const race = RACES[c.race] ? c.race : DEFAULT_RACE;
   return { id: c.id, name: c.name, race, raceName: RACES[race].name, cls: c.cls, clsName: CLASSES[c.cls] ? CLASSES[c.cls].name : c.cls, level: c.level, gold: c.gold,
     savedAt: s.meta ? s.meta.savedAt : 0, createdAt: c.createdAt || (s.meta ? s.meta.createdAt : 0), place: locationLabel(s.world), regions: s.atlasCount != null ? s.atlasCount : floors };

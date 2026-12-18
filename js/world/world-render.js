@@ -402,23 +402,48 @@ function createMinimapCache(D) {
     const i = index * 4; pixels[i] = rgb[0]; pixels[i + 1] = rgb[1]; pixels[i + 2] = rgb[2]; pixels[i + 3] = 255;
   }
   baseCtx.putImageData(baseImage, 0, 0);
-  const exploredCanvas = document.createElement('canvas'); exploredCanvas.width = D.W; exploredCanvas.height = D.H;
-  const exploredCtx = exploredCanvas.getContext('2d'), exploredImage = exploredCtx.createImageData(D.W, D.H);
-  return { baseCanvas, baseImage, exploredCanvas, exploredCtx, exploredImage, exploredCount: 0 };
+  const savedCanvas = document.createElement('canvas'), provisionalCanvas = document.createElement('canvas');
+  savedCanvas.width = provisionalCanvas.width = D.W; savedCanvas.height = provisionalCanvas.height = D.H;
+  const savedCtx = savedCanvas.getContext('2d'), provisionalCtx = provisionalCanvas.getContext('2d');
+  const savedImage = savedCtx.createImageData(D.W, D.H), provisionalImage = provisionalCtx.createImageData(D.W, D.H);
+  return { baseCanvas, baseImage, savedCanvas, savedCtx, savedImage, provisionalCanvas, provisionalCtx, provisionalImage, exploredCount: 0, savedRevision: -1 };
 }
 
 function updateExplorationImage(D, cache) {
   const tiles = D.exploredTiles || [];
+  const base = cache.baseImage.data, saved = cache.savedImage.data, provisional = cache.provisionalImage.data;
+  if (cache.savedRevision !== (D.savedRevision || 0)) {
+    saved.fill(0); provisional.fill(0);
+    for (let index = 0; index < D.explored.length; index++) {
+      if (!D.explored[index]) continue;
+      const i = index * 4, x = index % D.W, y = Math.floor(index / D.W);
+      if (D.savedExplored && D.savedExplored[index]) {
+        saved[i] = Math.min(255, base[i] * .58 + 48); saved[i + 1] = Math.min(255, base[i + 1] * .78 + 45); saved[i + 2] = Math.min(255, base[i + 2] * .88 + 60); saved[i + 3] = 255;
+      } else {
+        const stripe = (x + y * 2) % 4 === 0;
+        provisional[i] = stripe ? 226 : 150; provisional[i + 1] = stripe ? 203 : 157; provisional[i + 2] = stripe ? 142 : 111; provisional[i + 3] = 230;
+      }
+    }
+    cache.savedCtx.putImageData(cache.savedImage, 0, 0); cache.provisionalCtx.putImageData(cache.provisionalImage, 0, 0);
+    cache.exploredCount = tiles.length; cache.savedRevision = D.savedRevision || 0; return;
+  }
   if (cache.exploredCount >= tiles.length) return;
   let minX = D.W, minY = D.H, maxX = -1, maxY = -1;
-  const base = cache.baseImage.data, explored = cache.exploredImage.data;
   for (let n = cache.exploredCount; n < tiles.length; n++) {
     const index = tiles[n], x = index % D.W, y = Math.floor(index / D.W), i = index * 4;
-    explored[i] = base[i]; explored[i + 1] = base[i + 1]; explored[i + 2] = base[i + 2]; explored[i + 3] = 255;
+    if (D.savedExplored && D.savedExplored[index]) {
+      saved[i] = Math.min(255, base[i] * .58 + 48); saved[i + 1] = Math.min(255, base[i + 1] * .78 + 45); saved[i + 2] = Math.min(255, base[i + 2] * .88 + 60); saved[i + 3] = 255;
+    } else {
+      const stripe = (x + y * 2) % 4 === 0;
+      provisional[i] = stripe ? 226 : 150; provisional[i + 1] = stripe ? 203 : 157; provisional[i + 2] = stripe ? 142 : 111; provisional[i + 3] = 230;
+    }
     minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
   }
   cache.exploredCount = tiles.length;
-  if (maxX >= minX) cache.exploredCtx.putImageData(cache.exploredImage, 0, 0, minX, minY, maxX - minX + 1, maxY - minY + 1);
+  if (maxX >= minX) {
+    cache.savedCtx.putImageData(cache.savedImage, 0, 0, minX, minY, maxX - minX + 1, maxY - minY + 1);
+    cache.provisionalCtx.putImageData(cache.provisionalImage, 0, 0, minX, minY, maxX - minX + 1, maxY - minY + 1);
+  }
 }
 
 export function drawWorldMinimap(g, size, game, big = false) {
@@ -429,9 +454,15 @@ export function drawWorldMinimap(g, size, game, big = false) {
   const sourceX = big ? 0 : clamp(Math.floor(px - span / 2), 0, D.W - span), sourceY = big ? 0 : clamp(Math.floor(py - span / 2), 0, D.H - span);
   g.clearRect(0, 0, size, size); g.fillStyle = '#080910'; g.fillRect(0, 0, size, size); g.imageSmoothingEnabled = false;
   const sourceW = big ? D.W : span, sourceH = big ? D.H : span, scale = big ? size / D.W : size / span;
-  g.drawImage(cache.exploredCanvas, sourceX, sourceY, sourceW, sourceH, 0, 0, sourceW * scale, sourceH * scale);
-  // A borda azul marca o perímetro do conhecimento persistente; áreas recentes ficam mais claras.
-  g.save(); g.globalAlpha = .9; for (const lm of (D.landmarks || [])) { const lx = (lm.tx - sourceX) * scale, ly = (lm.ty - sourceY) * scale; g.fillStyle = D.landmarkState?.has(lm.id) ? '#7fdfff' : '#fff0a6'; g.beginPath(); g.arc(lx, ly, Math.max(2, scale * 1.2), 0, Math.PI * 2); g.fill(); } for (const sh of (D.sanctuaries || [])) { const sx = (sh.x / TS - sourceX) * scale, sy = (sh.y / TS - sourceY) * scale; g.fillStyle = '#d89cff'; g.beginPath(); g.arc(sx, sy, Math.max(2, scale * 1), 0, Math.PI * 2); g.fill(); } g.restore();
+  g.drawImage(cache.savedCanvas, sourceX, sourceY, sourceW, sourceH, 0, 0, sourceW * scale, sourceH * scale);
+  g.drawImage(cache.provisionalCanvas, sourceX, sourceY, sourceW, sourceH, 0, 0, sourceW * scale, sourceH * scale);
+  // Pontos de interesse só entram no mapa depois que o tile correspondente foi explorado.
+  const known = (tx, ty) => D.inb(tx, ty) && !!D.explored[D.idx(tx, ty)];
+  g.save(); g.globalAlpha = .95;
+  for (const lm of (D.landmarks || [])) if (known(lm.tx, lm.ty)) { const lx = (lm.tx - sourceX + .5) * scale, ly = (lm.ty - sourceY + .5) * scale; g.fillStyle = D.landmarkState?.has(lm.id) ? '#7fdfff' : '#fff0a6'; g.beginPath(); g.arc(lx, ly, Math.max(2, scale * 1.2), 0, Math.PI * 2); g.fill(); }
+  for (const sh of (D.sanctuaries || [])) if (known(Math.floor(sh.x / TS), Math.floor(sh.y / TS))) { const sx = (sh.x / TS - sourceX) * scale, sy = (sh.y / TS - sourceY) * scale; g.fillStyle = '#d89cff'; g.beginPath(); g.arc(sx, sy, Math.max(2, scale * 1), 0, Math.PI * 2); g.fill(); }
+  g.restore();
+  if (game.hideMapHero) return;
   const markerX = (px - sourceX) * scale, markerY = (py - sourceY) * scale;
   g.save(); g.beginPath(); g.rect(0, 0, size, size); g.clip(); g.fillStyle = '#fff'; g.beginPath(); g.arc(markerX, markerY, Math.max(2, scale * 0.8), 0, Math.PI * 2); g.fill();
   const camX = (game.cam?.x ?? p.x - game.viewW / 2) / TS, camY = (game.cam?.y ?? p.y - game.viewH / 2) / TS;

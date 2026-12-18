@@ -82,9 +82,16 @@ export class SaveManager {
   cancel() { if (this.timer) { clearTimeout(this.timer); this.timer = null; } if (this.retryTimer) { clearTimeout(this.retryTimer); this.retryTimer = null; } this.queued = false; this.queuedUrgent = false; }
   // pede um salvamento: os não urgentes são agrupados (debounce) e limitados por intervalo mínimo
   request(reason, urgent) {
-    if (!this.ready) return;
+    if (!this.ready) return Promise.resolve(false);
     this.reason = reason || 'auto';
-    if (urgent) { this.flush(true); return; }
+    if (urgent) {
+      const writesBefore = this.writes;
+      return (async () => {
+        await this.flush(true);
+        await this.waitIdle();
+        return this.writes > writesBefore && !this.error;
+      })();
+    }
     if (this.timer || this.saving) { if (this.saving) this.queued = true; return; }
     const wait = Math.max(SAVE_DEBOUNCE, SAVE_MIN_INTERVAL - (performance.now() - this.lastWrite));
     this.timer = setTimeout(() => { this.timer = null; this.flush(false); }, wait);
@@ -119,7 +126,7 @@ export class SaveManager {
         for (const k of atlasKeys) this.writtenAtlas[k] = pa.json[k];
         if (meta) { this.meta = meta; this.lastSavedAt = now; if (this.journalAt && now >= this.journalAt) this.clearJournal(); }
       }
-      if (meta) { const r = this.roster.find(x => x.id === slot); const sum = saveSummary({ meta, character: map.character ? map.character : JSON.parse(this.written.character || 'null'), world: map.world || JSON.parse(this.written.world || 'null'), atlasCount: Object.keys(this.writtenAtlas).length }); if (sum) { sum.id = slot; if (r) Object.assign(r, sum); else this.roster.unshift(sum); } }
+      if (meta) { const r = this.roster.find(x => x.id === slot); const sum = saveSummary({ meta, character: map.character ? map.character : JSON.parse(this.written.character || 'null'), world: map.world || JSON.parse(this.written.world || 'null'), atlasCount: Object.keys(this.writtenAtlas).filter(k => k !== 'survival:world').length }); if (sum) { sum.id = slot; if (r) Object.assign(r, sum); else this.roster.unshift(sum); } }
       this.lastWrite = performance.now(); this.writes++; this.error = null;
       this.setStatus('saved'); this.post('saved');
       return true;

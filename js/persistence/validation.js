@@ -11,7 +11,6 @@ import { defaultStats, newWorldSeed } from '../core/game-state.js';
 import { clamp, uid } from '../core/utils.js';
 import { DUNGEONS } from '../dungeon/dungeons.js';
 import { LAYOUT_VERSION, TILE, TS } from '../dungeon/tiles.js';
-import { WORLD_LAYOUT_VERSION } from '../world/world-data.js';
 import { MARKET_CONFIG } from '../economy/economy.js';
 import { CONSUMABLE, SLOTS, SLOT_NAME, STAT } from '../inventory/items.js';
 import { GLOBAL_SLOT, LEGACY_SLOT } from './database.js';
@@ -57,6 +56,16 @@ export function validAtlasEntry(key, e, err) {
   const pois = Array.isArray(D.pois) ? Array.from(new Set(D.pois.filter(p => typeof p === 'string' && p.length <= 20 && /^[a-z]+(:\d+)?$/.test(p)))).slice(0, 100) : [];
   return { key, dungeon: di, floor: f, layout, disc: { explored: D.explored || null, doors, chests, chestsSeen: seen, secrets, rooms, pois, boss: !!D.boss,
     visits: Math.max(0, Math.round(num(D.visits, 0))), first: num(D.first, Date.now()), last: num(D.last, Date.now()), pct: clamp(Math.round(num(D.pct, 0)), 0, 100) } };
+}
+
+// O runtime reconcilia versões/seed antigas zerando só este mapa.
+export function validSurvivalEntry(x) {
+  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  if (!isObj(x) || (x.key != null && x.key !== 'survival:world') || !Number.isInteger(x.worldSeed) || x.worldSeed < 0 || x.worldSeed > 4294967295 || !Number.isInteger(x.layoutVersion) || x.layoutVersion < 1 || x.layoutVersion > 1000000 || typeof x.packBits !== 'string' || x.packBits.length >= 40000) return null;
+  const bits = unpackBits(x.packBits, 384 * 384);
+  if (!bits || (x.landmarks != null && (!Array.isArray(x.landmarks) || x.landmarks.length > 64))) return null;
+  return { key: 'survival:world', worldSeed: x.worldSeed, layoutVersion: x.layoutVersion, packBits: x.packBits,
+    landmarks: Array.from(new Set((x.landmarks || []).filter(v => typeof v === 'string' && v.length < 32))).slice(0, 64) };
 }
 
 export function validateSnapshot(src, opts) {
@@ -216,9 +225,8 @@ export function validateSnapshot(src, opts) {
       if (keys.length > 5000) err('Atlas do mapa com andares demais');
       else for (const k of keys) {
         if (k === 'survival:world') {
-          const x = src.atlas.floors[k], ok = isObj(x) && Number.isInteger(x.worldSeed) && x.worldSeed >= 0 && x.worldSeed <= 4294967295 && x.layoutVersion === WORLD_LAYOUT_VERSION && typeof x.packBits === 'string' && x.packBits.length < 40000;
-          const bits = ok ? unpackBits(x.packBits, 384 * 384) : null;
-          if (ok && bits && (!Array.isArray(x.landmarks) || x.landmarks.length <= 64)) out.atlas.floors[k] = { key: k, worldSeed: x.worldSeed, layoutVersion: x.layoutVersion, packBits: x.packBits, landmarks: Array.from(new Set((x.landmarks || []).filter(v => typeof v === 'string' && v.length < 32))).slice(0, 64) };
+          const entry = validSurvivalEntry(src.atlas.floors[k]);
+          if (entry) out.atlas.floors[k] = entry;
           else if (opts && opts.lenientAtlas) W.push('Mapa de sobrevivência danificado ignorado.'); else err('Mapa de sobrevivência inválido.');
           continue;
         }

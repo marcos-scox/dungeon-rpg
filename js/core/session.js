@@ -11,7 +11,7 @@ import { generateMarket } from '../economy/shop-generator.js';
 import { makeConsumable, makeEquipment } from '../inventory/items.js';
 import { newCharId } from '../persistence/save-format.js';
 import { OpenWorld } from '../world/world.js';
-import { SURVIVAL_CONFIG } from '../world/world-data.js';
+import { SURVIVAL_CONFIG, WORLD_LAYOUT_VERSION } from '../world/world-data.js';
 import { TS } from '../dungeon/tiles.js';
 
 // métodos de Game definidos neste módulo (instalados na classe com mixin())
@@ -66,7 +66,14 @@ export const sessionMethods = {
     this.clearWorld();
     this.mode = 'survival'; this.danger = 0;
     this.dungeon = new OpenWorld(this.worldSeed); this.def = { name: 'Encruzilhada dos Exilados', endless: true, floors: 0 };
-    this.dungeon.loadSavedExploration(this.atlas && this.atlas['survival:world']);
+    const savedMap = this.atlas && this.atlas['survival:world'];
+    const restored = this.dungeon.loadSavedExploration(savedMap);
+    if (savedMap && !restored) {
+      this.atlas['survival:world'] = { key: 'survival:world', worldSeed: this.dungeon.seed, layoutVersion: WORLD_LAYOUT_VERSION, packBits: this.dungeon.savedExplorationEntry().packBits, landmarks: [] };
+      this.atlasDirty.add('survival:world');
+      this.toast('O mundo mudou; o mapa salvo foi reiniciado', 'warn');
+      this.save('survival-map-reset', true);
+    }
     this.player.dead = false; this.player.hp = this.player.maxHp; this.player.mp = this.player.maxMp;
     this.player.st.burn = this.player.st.burnFeedback = this.player.st.burnTextDamage = this.player.st.burnSound = this.player.st.burnParticles = 0;
     this.player.x = this.dungeon.start.x; this.player.y = this.dungeon.start.y; this.player.aim = 0;

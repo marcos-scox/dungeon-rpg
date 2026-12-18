@@ -12,7 +12,7 @@ export class OpenWorld {
     this.isOpenWorld = true; this.seed = seed >>> 0; this.chunkSize = SURVIVAL_CONFIG.chunkSize; this.theme = { dark: '0,0,0', light: '218,190,155' };
     this.tiles = this.terrain; this.locked = new Uint8Array(this.W * this.H); this.explored = new Uint8Array(this.W * this.H);
     this.visible = new Uint32Array(this.W * this.H); this.stamp = 1; this.flow = new Int16Array(this.W * this.H).fill(-1); this.queue = new Int32Array((SURVIVAL_CONFIG.flowWindow + 1) ** 2);
-    this.exploredTiles = []; this.savedExplored = new Uint8Array(this.W * this.H); this.landmarks = this.landmarks || []; this.landmarkState = new Set();
+    this.exploredTiles = []; this.savedExplored = new Uint8Array(this.W * this.H); this.savedRevision = 0; this.landmarks = this.landmarks || []; this.landmarkState = new Set();
     this.sanctuaries = REALM_IDS.map(id => { const tile = SANCTUARY_TILES[id]; return { id, x: (tile.x + 0.5) * TS, y: (tile.y + 0.5) * TS, name: 'Santuário de ' + REALMS[id].name }; });
     this.doors = []; this.chests = []; this.torches = []; this.spawns = []; this.secrets = []; this.stairs = null; this.portal = null; this.rooms = [];
     this.minimapDirty = true; this.rev = 0; this.chunkCache = new Map(); this.chunkCacheLimit = 96; this.startRoom = null; this.prerender();
@@ -78,7 +78,7 @@ export class OpenWorld {
     const bits = unpackBits(entry.packBits, this.explored.length); if (!bits) return false;
     this.savedExplored.set(bits); this.explored.set(bits); this.exploredTiles = [];
     for (let i = 0; i < bits.length; i++) if (bits[i]) this.exploredTiles.push(i);
-    this.landmarkState = new Set(Array.isArray(entry.landmarks) ? entry.landmarks : []); this.minimapDirty = true; return true;
+    this.landmarkState = new Set(Array.isArray(entry.landmarks) ? entry.landmarks : []); this.savedRevision++; this.minimapDirty = true; return true;
   }
   savedExplorationEntry() { return { key: 'survival:world', worldSeed: this.seed, layoutVersion: WORLD_LAYOUT_VERSION, packBits: packBits(this.savedExplored), landmarks: Array.from(this.landmarkState).slice(0, 64) }; }
 

@@ -80,7 +80,6 @@ export const explorationMethods = {
   // entradas do atlas alteradas desde a última gravação (usado pelo SaveManager)
   atlasChanges() {
     this.syncDiscovery();
-    if (this.mode === 'survival' && this.dungeon?.isOpenWorld && this.atlas['survival:world']) this.atlas['survival:world'] = this.dungeon.savedExplorationEntry();
     const out = {}; for (const k of this.atlasDirty) if (this.atlas[k]) out[k] = this.atlas[k];
     return out;
   },
@@ -174,10 +173,28 @@ export const explorationMethods = {
     }
     this.interactable = best;
   },
-  activateCartographer(mark) {
-    const D = this.dungeon; if (!D || !mark || D.landmarkState.has(mark.id)) return;
-    D.landmarkState.add(mark.id); D.savedExplored.set(D.explored); this.atlas['survival:world'] = D.savedExplorationEntry(); this.atlasDirty.add('survival:world');
-    D.rev++; this.sound.play('rare'); this.shake(3); this.toast('Mapa salvo no Marco do Cartógrafo.', 'good'); this.save('survival-landmark', true);
+  async activateCartographer(mark) {
+    const D = this.dungeon;
+    if (!D || !mark || D.landmarkState.has(mark.id) || D.checkpointPending) return false;
+    D.checkpointPending = true;
+    const key = 'survival:world', oldEntry = this.atlas[key] ? JSON.parse(JSON.stringify(this.atlas[key])) : null;
+    const wasDirty = this.atlasDirty.has(key), candidate = new Uint8Array(D.explored), landmarks = new Set(D.landmarkState);
+    for (const lm of D.landmarks || []) if (D.inb(lm.tx, lm.ty) && candidate[D.idx(lm.tx, lm.ty)]) landmarks.add(lm.id);
+    const entry = { key, worldSeed: D.seed, layoutVersion: D.savedExplorationEntry().layoutVersion, packBits: packBits(candidate), landmarks: Array.from(landmarks).slice(0, 64) };
+    this.atlas[key] = entry; this.atlasDirty.add(key);
+    try {
+      const saved = await this.save('survival-landmark', true);
+      if (!saved) throw new Error('gravação não confirmada');
+      D.savedExplored.set(candidate); D.landmarkState = landmarks; D.savedRevision = (D.savedRevision || 0) + 1;
+      D.minimapDirty = true; D.rev++; this.sound.play('rare'); this.shake(3);
+      this.toast('Mapa salvo no Marco do Cartógrafo.', 'good');
+      return true;
+    } catch (e) {
+      if (oldEntry) this.atlas[key] = oldEntry; else delete this.atlas[key];
+      if (wasDirty) this.atlasDirty.add(key); else this.atlasDirty.delete(key);
+      this.toast('Não foi possível salvar o mapa no Marco do Cartógrafo.', 'warn');
+      return false;
+    } finally { D.checkpointPending = false; }
   },
   openChest(c) {
     c.open = true; this.dungeon.rev++; this.stats.chests++; this.sound.play('chest'); this.shake(3);
