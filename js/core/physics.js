@@ -10,8 +10,8 @@ export const physicsMethods = {
     const D = this.dungeon, r = Math.min(e.r, 13); let hx = false, hy = false;
     const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 6)), sx = dx / steps, sy = dy / steps;
     for (let i = 0; i < steps; i++) {
-      if (sx) { e.x += sx; if (D.collides(e.x, e.y, r)) { e.x -= sx; hx = true; if (!sy) this.nudge(e, r, 'y', Math.abs(sx), Math.sign(sx)); } }
-      if (sy) { e.y += sy; if (D.collides(e.x, e.y, r)) { e.y -= sy; hy = true; if (!sx) this.nudge(e, r, 'x', Math.abs(sy), Math.sign(sy)); } }
+      if (sx) { e.x += sx; if (D.collides(e.x, e.y, r)) { e.x -= sx; hx = true; this.nudge(e, r, 'y', Math.abs(sx), Math.sign(sx)); } }
+      if (sy) { e.y += sy; if (D.collides(e.x, e.y, r)) { e.y -= sy; hy = true; this.nudge(e, r, 'x', Math.abs(sy), Math.sign(sy)); } }
     }
     return { x: hx, y: hy, hit: hx || hy };
   },

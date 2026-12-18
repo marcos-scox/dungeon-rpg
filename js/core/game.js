@@ -67,7 +67,9 @@ export class Game {
   clearWorld() { this.enemies = []; this.projectiles = []; this.effects = []; this.particles = []; this.texts = []; this.drops = []; this.telegraphs = []; this.zones = []; this.hazards = []; this.npcs = []; }
   saveSettings() { this.save('settings', true); }
   resize() {
-    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    // O mundo aberto tem muitos detalhes; em telas HiDPI a resolução nativa
+    // deixa o Canvas pesado sem melhorar perceptivelmente a jogabilidade.
+    this.dpr = Math.min(1.5, window.devicePixelRatio || 1);
     const w = window.innerWidth, h = window.innerHeight;
     this.cssW = w; this.cssH = h;
     this.cv.width = Math.round(w * this.dpr); this.cv.height = Math.round(h * this.dpr);
@@ -134,7 +136,7 @@ export class Game {
     else p.update(dt);
     if (this.state !== 'play' || this.dungeon !== D) return;
     const tx = Math.floor(p.x / TS), ty = Math.floor(p.y / TS);
-    if (tx !== this.ptx || ty !== this.pty || this.fovDirty) { this.ptx = tx; this.pty = ty; this.fovDirty = false; D.computeFOV(p.x, p.y, 8.6); D.computeFlow(tx, ty); }
+    if (tx !== this.ptx || ty !== this.pty || this.fovDirty) { this.ptx = tx; this.pty = ty; this.fovDirty = false; D.computeFOV(p.x, p.y, 8.6); }
     if (this.mode === 'survival' && !p.dead) this.updateSurvival(dt);
     if (!p.dead) this.openDoorsNear(p);
     this.updateNpcs(dt);

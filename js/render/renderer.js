@@ -21,6 +21,7 @@ export const rendererMethods = {
   },
   // ------------------------------------------------------------ renderização
   render(dt) {
+    this.renderFrame = (this.renderFrame || 0) + 1;
     const g = this.ctx;
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (!this.dungeon || (this.state !== 'play' && this.state !== 'dead')) { this.renderBackdrop(dt); return; }

@@ -321,6 +321,9 @@ function drawWorldLighting(g, game, cx, cy) {
 }
 
 function drawWorldAnimations(g, D, game, left, top, right, bottom) {
+  // Água, lava e partículas ambientais não precisam atualizar em todos os quadros;
+  // 30 Hz mantém a sensação de movimento e reduz bastante o custo em celulares.
+  if ((game.renderFrame || 0) % 2) return;
   const t = game.time, step = 3;
   for (let ty = top; ty <= bottom; ty += step) for (let tx = left; tx <= right; tx += step) {
     const tile = D.get(tx, ty), x = tx * TS, y = ty * TS, phase = t * 1.4 + stableHash(tx, ty) * Math.PI * 2;
