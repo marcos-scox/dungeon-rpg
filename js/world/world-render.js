@@ -356,12 +356,32 @@ function drawWorldAnimations(g, D, game, left, top, right, bottom) {
   }
 }
 
+function drawSurvivalCamps(g, D, game, left, top, right, bottom) {
+  if (game.mode !== 'survival' || !D.camps?.length) return;
+  const run = game.survivalRun, t = game.time;
+  const embers = { crossroads: '#e6c27a', air: '#a8edff', water: '#68e4c8', earth: '#dfb66f', fire: '#ff7542' };
+  D.camps.forEach((camp, i) => {
+    if (camp.tx < left - 4 || camp.tx > right + 4 || camp.ty < top - 4 || camp.ty > bottom + 4 || !D.isVisible(camp.tx, camp.ty)) return;
+    const state = run?.camps?.[i], slots = state?.slots || [], alive = slots.filter(s => s.enemy && !s.enemy.dead).length;
+    const ready = slots.some(s => !s.enemy && (!s.readyAt || s.readyAt <= run.elapsed));
+    const pulse = alive ? .8 + Math.sin(t * 5 + camp.seed) * .2 : ready ? .42 + Math.sin(t * 2 + camp.seed) * .08 : .12;
+    const x = camp.x, y = camp.y, color = embers[camp.realmId] || '#e6c27a';
+    g.save(); g.globalAlpha = .9; g.fillStyle = 'rgba(12,9,12,.38)'; g.beginPath(); g.ellipse(x, y + 8, 48, 27, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(27,24,27,.85)'; g.lineWidth = 4;
+    for (let n = 0; n < 8; n++) { const a = n * Math.PI / 4; g.beginPath(); g.arc(x + Math.cos(a) * 29, y + 5 + Math.sin(a) * 18, 4, 0, Math.PI * 2); g.stroke(); }
+    g.strokeStyle = 'rgba(225,218,191,.68)'; g.lineWidth = 2;
+    for (const ox of [-14, 13]) { g.beginPath(); g.moveTo(x + ox - 4, y + 16); g.lineTo(x + ox + 4, y + 7); g.moveTo(x + ox + 4, y + 16); g.lineTo(x + ox - 4, y + 7); g.stroke(); }
+    g.globalCompositeOperation = 'lighter'; g.fillStyle = color; g.globalAlpha = pulse; g.beginPath(); g.arc(x, y + 3, 7 + pulse * 3, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; g.fillStyle = '#fff0a8'; g.beginPath(); g.arc(x, y + 3, 2.5, 0, Math.PI * 2); g.fill(); g.restore();
+  });
+}
+
 export function renderOpenWorld(game, g, cx, cy, z) {
   const D = game.dungeon, p = game.player;
   const left = Math.max(0, Math.floor(cx / TS) - 1), top = Math.max(0, Math.floor(cy / TS) - 1);
   const right = Math.min(D.W - 1, Math.ceil((cx + game.viewW) / TS) + 1), bottom = Math.min(D.H - 1, Math.ceil((cy + game.viewH) / TS) + 1);
   drawWorldChunks(g, D, left, top, right, bottom);
   drawWorldAnimations(g, D, game, left, top, right, bottom);
+  drawSurvivalCamps(g, D, game, left, top, right, bottom);
   drawWorldLighting(g, game, cx, cy);
   const inView = (x, y, margin = 50) => x > cx - margin && x < cx + game.viewW + margin && y > cy - margin && y < cy + game.viewH + margin;
   for (const d of game.drops) if (inView(d.x, d.y, 50)) drawGround(g, d, game.time);

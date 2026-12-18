@@ -13,6 +13,7 @@ import { newCharId } from '../persistence/save-format.js';
 import { OpenWorld } from '../world/world.js';
 import { SURVIVAL_CONFIG, WORLD_LAYOUT_VERSION } from '../world/world-data.js';
 import { TS } from '../dungeon/tiles.js';
+import { newSurvivalRun } from '../world/survival.js';
 
 // métodos de Game definidos neste módulo (instalados na classe com mixin())
 export const sessionMethods = {
@@ -78,14 +79,14 @@ export const sessionMethods = {
     this.player.st.burn = this.player.st.burnFeedback = this.player.st.burnTextDamage = this.player.st.burnSound = this.player.st.burnParticles = 0;
     this.player.x = this.dungeon.start.x; this.player.y = this.dungeon.start.y; this.player.aim = 0;
     const startTx = Math.floor(this.player.x / TS), startTy = Math.floor(this.player.y / TS);
-    this.survivalRun = { elapsed: 0, activeElapsed: 0, phase: 'preparation', prepRemaining: SURVIVAL_CONFIG.prepSeconds, wave: 0, waveCount: 0, waveSpawned: 0, phaseRemaining: 0, intermissionRemaining: 0, kills: 0, killScore: 0, score: 0, spawnTimer: 0, spawned: 0, ended: false, currentRealmId: this.dungeon.realmAt(startTx, startTy), guardiansDefeated: {}, sanctuaries: {} };
+    this.survivalRun = newSurvivalRun(this.dungeon, this.dungeon.realmAt(startTx, startTy));
     this.survivalGuardian = null; this.realmTransition = null;
     this.lastSurvival = null; this.deathT = 0; this.killedBy = null;
     this.ptx = -1; this.pty = -1; this.fovDirty = true;
     this.state = 'play'; this.paused = false; this.modal = null;
     this.cam.x = this.player.x - this.viewW / 2; this.cam.y = this.player.y - this.viewH / 2;
     this.dungeon.computeFOV(this.player.x, this.player.y); this.dungeon.computeFlow(Math.floor(this.player.x / TS), Math.floor(this.player.y / TS));
-    this.ui.showGame(); this.toast('A Encruzilhada está silenciosa. Explore livremente — as ondas serão ativadas em breve.', 'good');
+    this.ui.showGame(); this.toast('A Encruzilhada é segura. Os monstros despertam quando você se aproxima dos covis espalhados pelos reinos.', 'good');
     this.save('survival-start', true); return true;
   },
   resumeRun() { if (this.run) this.transition(() => this.loadFloor()); },

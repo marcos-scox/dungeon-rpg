@@ -51,7 +51,7 @@ Cada nível dá 3 pontos de atributo, distribuídos na tela do personagem. O ní
 
 ## Sobrevivência
 
-Na Sobrevivência, caminhe pelos quatro reinos durante os 30 segundos de preparação. Depois começam ondas contínuas: inimigos aparecem em terrenos caminháveis entre 12 e 20 passos de caminho, e nunca do outro lado de um rio sem uma rota livre. Há no máximo 50 inimigos vivos ao mesmo tempo. A HUD mostra a onda, o tempo, eliminações e pontos; ao morrer, a tela de resultado registra seus recordes. A morte neste modo não retira ouro nem altera uma expedição de masmorra suspensa.
+Na Sobrevivência, você começa explorando imediatamente: não há ondas, preparação ou intervalo. O mundo possui covis fixos; os monstros só despertam quando o herói se aproxima por um caminho alcançável, nunca do outro lado de um rio sem ponte. Cada covil abriga de 2 a 5 criaturas e há no máximo 30 inimigos vivos. Ao morrer, um monstro retorna ao covil após 30 segundos; se o herói se afastar mais de 30 tiles, ele desaparece sem contar como eliminação nem gerar saque. A HUD mostra os covis despertos, tempo, eliminações e pontos; a morte não retira ouro nem altera uma expedição de masmorra suspensa.
 
 ## Atlas e neblina de guerra
 
@@ -87,4 +87,4 @@ A tela do personagem mostra as missões (purificar cada masmorra e chegar ao and
 
 O mapa não é salvo a cada passo. Ao encontrar um Marco do Cartógrafo, pressione **E** para registrar a exploração atual; o registro fica associado somente ao personagem. Morrer, sair ou recarregar descarta a exploração posterior ao último marco, enquanto a área registrada permanece azul no mapa. Os marcos, santuários e a posição do herói aparecem no mapa `M`.
 
-Cada reino possui quatro criaturas elementais com identidade e poder próprio. Os poderes mostram o nome e uma área/linha de aviso antes de causar dano. Nas ondas de campeão, o inimigo recebe o aro dourado e a estrela de campeão; as ondas variam composição e ameaça. Guardiões de santuário são encontros opcionais com padrões de chefe e não alteram a progressão das masmorras.
+Cada reino possui quatro criaturas elementais com identidade e poder próprio. Os poderes mostram o nome e uma área/linha de aviso antes de causar dano. A ameaça e a chance de elite crescem com os minutos ativos. Guardiões de santuário são encontros opcionais com padrões de chefe e não alteram a progressão das masmorras.

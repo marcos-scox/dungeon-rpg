@@ -88,11 +88,8 @@ export const hudMethods = {
     const survival = g.mode === 'survival' && g.survivalRun ? g.survivalRun : null;
     tog('survival-hud', E['survival-hud'], 'hidden', !survival);
     if (survival) {
-      const prep = survival.phase === 'preparation';
-      const intermission = survival.phase === 'intermission';
-      const phaseLabel = prep ? `Preparação · ${fmtTime(Math.ceil(survival.prepRemaining))}`
-        : intermission ? `Próxima onda ${survival.wave + 1} · ${fmtTime(Math.ceil(survival.intermissionRemaining))}`
-          : `${survival.championWave ? 'Campeões · ' : ''}Onda ${survival.wave} · ${survival.waveSpawned}/${survival.waveCount}`;
+      const phaseLabel = survival.activeCamps === 0 ? 'Explorando'
+        : `${survival.activeCamps} ${survival.activeCamps === 1 ? 'covil desperto' : 'covis despertos'}`;
       set('locfloor', $('loc-floor'), 'text', phaseLabel);
       set('survphase', E['survival-phase'], 'text', phaseLabel);
       set('survtime', E['survival-time'], 'text', fmtTime(Math.floor(survival.elapsed)));

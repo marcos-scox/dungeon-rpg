@@ -108,9 +108,10 @@ python -m http.server 8000
 
 ### Verificações específicas da Fase 2 — Sobrevivência
 
-- Confirmar preparação de 30 segundos, progressão de ondas, pontuação e tela de resultado; o spawn deve usar caminhos caminháveis a 12–20 tiles e nunca exceder 50 inimigos vivos (`SURVIVAL_CONFIG`).
-- Parado junto a uma margem de rio sem ponte, observar spawns por pelo menos uma onda: nenhum inimigo deve aparecer na margem oposta; em pontes e caminhos conectados, os tiles válidos seguem a distância do BFS em janela.
-- Com cerca de 50 inimigos e CPU throttling 4×, medir FPS no Chromium e inspecionar que o cap é mantido.
+- Confirmar que a partida começa explorando, que os covis despertam por proximidade e que a pontuação/tela de resultado registram covis encontrados; cada covil deve gerar de 2 a 5 monstros e nunca exceder 30 inimigos vivos (`SURVIVAL_CONFIG`).
+- Parado junto a uma margem de rio sem ponte, aproximar-se de um covil do outro lado: ele não deve despertar; em pontes e caminhos conectados, a ativação deve respeitar o fluxo em janela.
+- Com cerca de 30 inimigos e CPU throttling 4×, medir FPS no Chromium e inspecionar que o cap global é mantido.
+- Matar os monstros de um covil e confirmar o retorno em 30 s; afastar-se mais de 30 tiles e confirmar o desaparecimento sem kill ou saque.
 - Morrer na Sobrevivência com uma expedição suspensa: não deve chamar a tela de morte das masmorras, remover ouro, limpar `run` ou alterar `floorState`.
 - Exportar/importar um save da Fase 1 sem `progress.survival`: deve carregar com recordes zerados; um save novo deve persistir e restaurar `progress.survival`.
 - Testar HUD da partida e tela de resultado em celular, retrato e paisagem, sem conteúdo fora da viewport.

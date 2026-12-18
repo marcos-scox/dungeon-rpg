@@ -111,4 +111,6 @@ Exportação em JSON com `formatVersion` 5 e soma de verificação `cyrb53`. A i
 
 `combat/enemy-abilities.js` contém as declarações de poderes elementais. `survival.js` escolhe variantes e associa um poder por spawn; `enemies.js` só executa esse sistema quando a entidade é uma variante da Sobrevivência. Os Guardiões reutilizam os padrões declarados de `Boss` por composição, com `isGuardian` e atualização própria; não usam `Game.boss`, `wakeBoss` ou `onBossDefeated`.
 
+`survival-camps.js` gera covis determinísticos com a seed do mundo, afastados do início, santuários, rios, pontes, praças e obstáculos. `survival.js` ativa cada covil por distância reta e fluxo caminhável, mantém vagas individuais, reaparece inimigos após 30 segundos e os despawna sem eliminação quando o herói se afasta. O limite global é 30 vivos; a ameaça e a chance de elite crescem por minuto, sem ondas.
+
 A entrada `atlas.floors['survival:world']` é validada separadamente com `packBits`, `worldSeed`, `layoutVersion` e IDs de marcos. Saves antigos sem essa entrada continuam válidos. `DB_NAME`, `DB_VERSION` e as stores não mudaram; exportação/importação carregam a entrada junto do atlas, sem colocá-la nas chaves de andares de masmorra.

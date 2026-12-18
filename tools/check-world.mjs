@@ -5,7 +5,6 @@ import { DIRS8, RNG } from '../js/core/utils.js';
 import { REALM_ORDER, SURVIVAL_CONFIG, WORLD_SEED } from '../js/world/world-data.js';
 import { OpenWorld } from '../js/world/world.js';
 import { WORLD_TILE } from '../js/world/world-generator.js';
-import { collectSurvivalSpawnCandidates } from '../js/world/survival.js';
 
 const WINDOW_W = 40, WINDOW_H = 24, SAMPLE_COUNT = 200;
 const world = new OpenWorld(WORLD_SEED);
@@ -56,8 +55,15 @@ for (const shrine of world.sanctuaries) {
   if (world.isLavaTile(x, y) || !reachable[index]) heartFailures.push(`${shrine.name} em lava ou inalcançável`);
 }
 world.computeFlow(startX, startY);
-const spawnCandidates = collectSurvivalSpawnCandidates(world, world.start.x, world.start.y);
-const lavaSpawnCandidates = spawnCandidates.filter(candidate => world.isLavaTile(candidate.tx, candidate.ty)).length;
+const campsByRealm = Object.fromEntries(REALM_ORDER.map(id => [id, 0]));
+const campFailures = [];
+for (const camp of world.camps || []) {
+  campsByRealm[camp.realmId] = (campsByRealm[camp.realmId] || 0) + 1;
+  const tile = world.get(camp.tx, camp.ty), distance = Math.hypot(camp.tx - startX, camp.ty - startY);
+  if (!world.walkableFor(camp.tx, camp.ty) || [WORLD_TILE.BRIDGE, WORLD_TILE.FORD, WORLD_TILE.PLAZA].includes(tile)) campFailures.push(`${camp.id} bloqueado`);
+  if (distance < SURVIVAL_CONFIG.campSafeRadius || camp.size < SURVIVAL_CONFIG.campSizeMin || camp.size > SURVIVAL_CONFIG.campSizeMax) campFailures.push(`${camp.id} fora dos limites`);
+  if (!reachable[world.idx(camp.tx, camp.ty)]) campFailures.push(`${camp.id} inalcançável`);
+}
 const fireBridges = world.terrain.reduce((count, tile, i) => count + (tile === WORLD_TILE.BRIDGE && world.realmAt(i % world.W, Math.floor(i / world.W)) === 'fire' ? 1 : 0), 0);
 
 const sampleRng = new RNG((WORLD_SEED ^ 0x51A7E123) >>> 0);
@@ -96,7 +102,8 @@ if (heartFailures.length) failures.push('Corações inválidos: ' + heartFailure
 if (!fireBridges) failures.push('Ignara não tem pontes de pedra na área do rio de lava.');
 if (!world.lavaBridgeCount) failures.push('Nenhum tile originalmente de lava foi convertido em ponte de pedra.');
 if (world.lavaRoadCount) failures.push(`Há ${world.lavaRoadCount} tiles originalmente de lava convertidos em estrada comum.`);
-if (lavaSpawnCandidates) failures.push(`${lavaSpawnCandidates} candidatos de spawn estão em lava.`);
+if (campFailures.length) failures.push(`Covis inválidos: ${campFailures.slice(0, 8).join('; ')}.`);
+for (const realm of REALM_ORDER.slice(1)) if ((campsByRealm[realm] || 0) < 20) failures.push(`${realm}: apenas ${campsByRealm[realm] || 0} covis; mínimo 20.`);
 if (airRatio < 0.4) failures.push(`Altavento tem ${(airRatio * 100).toFixed(2)}% de tiles caminháveis; mínimo 40%.`);
 if (world.ruinCount < 12) failures.push(`Velhapedra tem ${world.ruinCount} ruínas; mínimo 12.`);
 if (world.statueFragmentCount !== 3) failures.push(`Foram geradas ${world.statueFragmentCount} das 3 peças de estátua distintas.`);
@@ -137,7 +144,8 @@ for (const realm of REALM_ORDER) {
   const stats = walkableByRealm[realm], sample = samples[realm];
   console.log(`${realm.padEnd(10)} caminháveis=${String(stats.walkable).padStart(5)}/${String(stats.tiles).padEnd(5)} (${(stats.walkable / stats.tiles * 100).toFixed(1)}%) | objetos mediana=${String(sample.median).padStart(4)} | <6=${sample.underSix}/${SAMPLE_COUNT} (${sample.underSixPct.toFixed(1)}%) | faixa=${sample.min}–${sample.max}`);
 }
-console.log(`Altavento: ${(airRatio * 100).toFixed(2)}% caminhável | pontes em Ignara=${fireBridges} (lava=${world.lavaBridgeCount}) | candidatos de spawn=${spawnCandidates.length} (lava=${lavaSpawnCandidates}) | ruínas Velhapedra=${world.ruinCount} | crateras Ignara=${world.craters.length} | peças de estátua=${world.statueFragmentCount}`);
+console.log(`Altavento: ${(airRatio * 100).toFixed(2)}% caminhável | pontes em Ignara=${fireBridges} (lava=${world.lavaBridgeCount}) | covis=${world.camps.length} | ruínas Velhapedra=${world.ruinCount} | crateras Ignara=${world.craters.length} | peças de estátua=${world.statueFragmentCount}`);
+console.log(`Covis por reino: ${REALM_ORDER.map(realm => `${realm}=${campsByRealm[realm] || 0}`).join(' | ')}`);
 if (failures.length) {
   console.error('\nFALHOU:\n- ' + failures.join('\n- '));
   process.exitCode = 1;
