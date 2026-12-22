@@ -177,7 +177,7 @@ body.touch #save-ind{bottom:auto;top:calc(104px + var(--sat))}
 /* ---------- lobby premium dark fantasy ---------- */
 #scr-camp{padding:0;overflow:hidden;background:#08060b}
 .camp-lobby{position:relative;isolation:isolate;width:100%;min-height:100%;display:grid;grid-template-rows:auto 1fr auto auto;overflow:auto;background:radial-gradient(ellipse at 53% 42%,rgba(91,34,91,.24),transparent 34%),linear-gradient(115deg,#08070b 0%,#151021 48%,#10090e 100%)}
-.camp-backdrop{position:absolute;inset:0;z-index:-1;overflow:hidden;background:linear-gradient(180deg,rgba(5,4,8,.38),rgba(7,3,9,.88)),radial-gradient(ellipse at 51% 78%,rgba(191,67,35,.2),transparent 24%)}
+.camp-backdrop{position:absolute;inset:0;z-index:-1;overflow:hidden;background-image:linear-gradient(180deg,rgba(5,4,8,.3),rgba(7,3,9,.68)),linear-gradient(90deg,rgba(7,6,12,.5),rgba(7,6,12,.12) 48%,rgba(7,6,12,.52)),url('../assets/backgrounds/camp-forest-shrine.webp');background-position:center,center,center 54%;background-size:cover,cover,cover;background-repeat:no-repeat;background-color:#08060b}
 .camp-backdrop:before{content:"";position:absolute;inset:0;opacity:.34;background:linear-gradient(115deg,transparent 34%,rgba(152,80,231,.16) 48%,transparent 57%),repeating-linear-gradient(80deg,transparent 0 90px,rgba(255,255,255,.025) 91px 92px)}
 .camp-backdrop i{position:absolute;width:3px;height:3px;border-radius:50%;background:#eecb83;box-shadow:0 0 9px 3px rgba(255,178,64,.42);animation:camp-float 6s ease-in-out infinite}
 .camp-backdrop i:nth-child(1){left:40%;top:35%;animation-delay:-2s}.camp-backdrop i:nth-child(2){left:62%;top:28%;animation-delay:-4s}.camp-backdrop i:nth-child(3){left:54%;top:67%;animation-delay:-1s}.camp-backdrop i:nth-child(4){left:76%;top:48%;animation-delay:-3s}
