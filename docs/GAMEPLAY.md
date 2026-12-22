@@ -123,9 +123,9 @@ Tudo o que você vê fica registrado no Atlas: salas, corredores, portas, baús,
 
 Na tela **Personagem (C) → Aparência**:
 
-- **Skin:** use o visual de qualquer uma das cinco raças com a sua classe. É só aparência: a raça do personagem, os atributos e a habilidade racial não mudam.
-- **Cor da skin:** escolha uma das cores prontas ou qualquer cor no seletor e ajuste a **intensidade** (0% a 100%). A cor mantém o sombreado da arte.
-- **Restaurar visual original** volta à skin da sua raça, sem cor.
+- **Escolha a peça** tocando no herói ou nos botões: cabelo (e barba), pele, elmo ou capuz, capa e ombros, peitoral ou túnica, calças e botas. Só aparecem as peças que o seu herói tem. As setas giram a prévia.
+- **Escolha a cor** pronta ou use o **+** para qualquer outra. Sombras e brilhos da arte são mantidos, e a arma não muda.
+- **Cor original** desfaz só a peça escolhida; **Restaurar tudo** desfaz todas; **Sortear cores** monta uma combinação.
 
 A aparência é salva com o personagem e aparece no jogo, nos retratos, no acampamento e no arquivo exportado.
 

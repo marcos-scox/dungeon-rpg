@@ -15,7 +15,7 @@ export const hudMethods = {
     $('hud').classList.remove('hidden'); $('touch').classList.remove('hidden');
     this.setupSkillbar(); this.cache = {};
     const g = this.g, p = g.player;
-    this.drawPortrait($('portrait'), p.cls, 0, p.race);
+    this.drawPortrait($('portrait'), p.cls, 0, p.race, p.look, p.weapon);
     $('hud-name').textContent = p.name; $('hud-class').textContent = `${p.R.name} ${p.C.name}`;
     $('loc-name').textContent = g.mode === 'survival' ? g.dungeon.realm(Math.floor(p.x / 32), Math.floor(p.y / 32)).name : g.def.name;
     $('loc-floor').textContent = g.mode === 'survival' ? 'Mundo aberto · Explore os reinos' : ((g.def.endless ? `Andar ${g.run.floor}` : `Andar ${g.run.floor}/${g.def.floors}`) + ` · Perigo ${g.danger}`);

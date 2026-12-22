@@ -15,6 +15,7 @@ import { MARKET_CONFIG } from '../economy/economy.js';
 import { CONSUMABLE, SLOTS, SLOT_NAME, STAT } from '../inventory/items.js';
 import { GLOBAL_SLOT, LEGACY_SLOT } from './database.js';
 import { CHAR_ID_RE, GAME_VERSION, ITEM_ICONS, SAVE_FORMAT_VERSION, newCharId } from './save-format.js';
+import { normalizeLook } from '../render/hero-colors.js';
 import { ACH_BY_ID, QUEST_BY_ID } from '../progression/achievements.js';
 
 // ---------------------------------------------------------------- validação (usada no carregamento, na migração e na importação)
@@ -131,7 +132,7 @@ export function validateSnapshot(src, opts) {
   if (opts && opts.slot && opts.slot !== LEGACY_SLOT) { if (id && id !== opts.slot) W.push('Identificador do personagem ajustado ao do salvamento.'); id = opts.slot; }
   if (!id) { id = newCharId(); if (c.id != null) W.push('Identificador do personagem recriado.'); }
   out.meta.slot = id;
-  const ch = { id, name: typeof c.name === 'string' && c.name.trim() && c.name.length <= 24 ? c.name : (err('Nome do herói inválido'), 'Aventureiro'), race, cls: c.cls,
+  const ch = { id, name: typeof c.name === 'string' && c.name.trim() && c.name.length <= 24 ? c.name : (err('Nome do herói inválido'), 'Aventureiro'), race, cls: c.cls, look: normalizeLook(c.look),
     createdAt: optNum(c.createdAt, 0, 9e15, out.meta.createdAt),
     level: int(c.level, 1, MAX_LEVEL, 'Nível'), xp: num(c.xp, 0, 1e10, 'Experiência'), points: int(c.points, 0, 1e5, 'Pontos de atributo'), gold: int(c.gold, 0, 1e11, 'Ouro'),
     hp: num(c.hp, 0, 1e8, 'Vida'), mp: num(c.mp, 0, 1e8, 'Mana'), base: {} };

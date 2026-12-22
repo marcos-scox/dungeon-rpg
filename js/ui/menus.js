@@ -5,7 +5,7 @@ import { BOSSES } from '../combat/bosses.js';
 import { $, esc, fmt, fmtAgo, fmtDateTime, fmtTime } from '../core/utils.js';
 import { DUNGEONS } from '../dungeon/dungeons.js';
 import { xpForLevel } from '../character/attributes.js';
-import { drawHero } from '../render/hero-sprite.js';
+import { drawHero, onHeroReady } from '../render/hero-sprite.js';
 import { mk } from './dom.js';
 
 // métodos de UI definidos neste módulo (instalados na classe com mixin())
@@ -45,7 +45,7 @@ export const menuMethods = {
       }
       bx.appendChild(mk('Excluir', 'btn xs danger', () => this.confirmDelete(r)));
       card.appendChild(bx); list.appendChild(card);
-      if (!r.corrupt) this.drawPortrait(cv, r.cls, 0, r.race);
+      if (!r.corrupt) this.drawPortrait(cv, r.cls, 0, r.race, r.look);
     }
     $('scr-chars').classList.remove('hidden');
   },
@@ -54,11 +54,14 @@ export const menuMethods = {
     try { await g.selectCharacter(id); }
     catch (e) { this.dialog('Não foi possível carregar', `<p>${esc(e && e.message || e)}</p><p class="muted small">Nenhum dado foi alterado.</p>`, null, 'Fechar', true); g.saves.refreshRoster().then(() => this.showCharacters()); }
   },
-  drawPortrait(cv, cls, t, race) {
+  drawPortrait(cv, cls, t, race, look, weapon) {
     if (!cv) return;
+    // imagem ainda carregando: redesenha quando chegar, se o quadro ainda for deste herói
+    const want = cv.heroWant = `${race}/${cls}`;
+    if (!t) onHeroReady(race, cls, () => { if (cv.heroWant === want) this.drawPortrait(cv, cls, 0, race, look, weapon); });
     const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
     const s = cv.width / 58; g.setTransform(s, 0, 0, s, cv.width / 2, cv.height * 0.66);
-    drawHero(g, cls, { t: t || 0, aim: -0.25, swing: -1, race });
+    drawHero(g, cls, { t: t || 0, aim: -0.25, swing: -1, race, look: look || null, weapon });
     g.setTransform(1, 0, 0, 1, 0, 0);
   },
   // ---------------------------------------------------------------- acampamento
@@ -71,13 +74,13 @@ export const menuMethods = {
     const equipped = Object.values(p.equip || {}).filter(Boolean);
     const gear = equipped.length ? equipped.slice(0, 3).map(it => `<span title="${esc(it.name)}">${esc(it.name)}</span>`).join('') : '<span>Nenhum equipamento equipado</span>';
     $('camp-hero').innerHTML = `<canvas width="72" height="72" id="camp-portrait"></canvas><div class="camp-player"><b>${esc(p.name)}</b><small>${esc(p.R.name)} · ${esc(p.C.name)}</small><div class="camp-xp"><i style="width:${xpPct}%"></i></div><small>Nível ${p.level} · ${fmt(p.xp)} / ${fmt(xpMax)} XP</small></div><div class="camp-wallet"><strong>◆ ${fmt(p.gold)}</strong><small>${p.bag.items.length}/${p.bag.size} espaços</small></div>`;
-    this.drawPortrait($('camp-portrait'), p.cls, 0, p.race);
+    this.drawPortrait($('camp-portrait'), p.cls, 0, p.race, p.look, p.weapon);
     const stageCv = $('camp-stage-portrait') && $('camp-stage-portrait').querySelector('canvas');
-    if (stageCv) this.drawPortrait(stageCv, p.cls, 0, p.race);
+    if (stageCv) this.drawPortrait(stageCv, p.cls, 0, p.race, p.look, p.weapon);
     if (this.campAnim) cancelAnimationFrame(this.campAnim);
     const idle = (now) => {
       if ($('scr-camp').classList.contains('hidden')) return;
-      if (stageCv) this.drawPortrait(stageCv, p.cls, now / 1000, p.race);
+      if (stageCv) this.drawPortrait(stageCv, p.cls, now / 1000, p.race, p.look, p.weapon);
       this.campAnim = requestAnimationFrame(idle);
     };
     this.campAnim = requestAnimationFrame(idle);

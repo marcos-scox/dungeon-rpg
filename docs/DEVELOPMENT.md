@@ -125,7 +125,7 @@ python -m http.server 8000
 ### Verificações específicas da versão 1.5
 
 - Equipar armas de tipos diferentes (espada, montante, machado, maça, cajado, varinha, orbe, arcos e besta) e conferir a arma na mão andando nas quatro direções e atacando.
-- Personagem → Aparência: trocar a skin, aplicar cor e intensidade, recarregar a página e conferir que o visual voltou igual.
+- Personagem → Aparência: pintar cada peça, girar a prévia, tocar no herói para escolher a peça, recarregar a página e conferir que o visual voltou igual.
 - Sobrevivência: conversar com os quatro NPCs da Encruzilhada e com um vigia; vender runas para a Lyra (80%) e no Mercado (100%).
 - Em cada reino, observar os três poderes das criaturas e os avisos vermelhos; em Velhapedra, matar um golem e contar 5 golems pequenos.
 - Desafiar cada Guardião: a arena deve impedir a saída, a fúria começa com metade da vida e, ao vencer, a arena some e o santuário pode ser ativado.

@@ -9,7 +9,7 @@
 ## Novidades da versão 1.5
 
 - **Arma equipada na mão:** o herói mostra a arma que você equipou (espada, montante, machado, maça, cajado, varinha, orbe, arco, arco longo ou besta), com metal, gema e brilho de acordo com a raridade.
-- **Aparência:** troque a skin pelo visual de qualquer raça e pinte a skin com a cor e a intensidade que quiser (Personagem → Aparência). É só visual.
+- **Aparência:** pinte cabelo, pele e cada peça de roupa com a cor que quiser (Personagem → Aparência). É só visual.
 - **NPCs com diálogo:** quatro moradores na Encruzilhada, um vigia em cada santuário e um explorador no primeiro andar de cada masmorra.
 - **Runas no mapa aberto:** na Sobrevivência, os monstros deixam runas do próprio reino, vendidas no Mercado de Umbra (valor cheio) ou para a Lyra (80%). Nas masmorras, continua caindo ouro.
 - **Crítico dos monstros:** todos os monstros podem acertar críticos (12% de base, até 38% em Campeões, chefes e regiões perigosas).
@@ -67,7 +67,7 @@
 - **Missões e conquistas**.
 - **Salvamento automático no IndexedDB**, com exportação e importação de arquivos.
 - **Controles de toque** para celular e tablet.
-- **Arma equipada visível na mão** e **aparência personalizável** (skin de qualquer raça e cor da skin).
+- **Arma equipada visível na mão** e **aparência personalizável** (cor do cabelo, da pele e de cada peça de roupa).
 - **NPCs com diálogo** no mapa aberto e nas masmorras.
 - **Sobrevivência em mundo aberto** com quatro reinos, poderes próprios das criaturas de cada reino, **runas** para vender e **quatro Guardiões**.
 

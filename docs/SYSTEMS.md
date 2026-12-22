@@ -132,7 +132,7 @@ Exportação em JSON com `formatVersion` 5 e soma de verificação `cyrb53`. A i
 - Tudo é desenhado em Canvas 2D: o andar é pré-renderizado uma vez (`dungeon-render.js`) e, a cada quadro, `renderer.js` desenha o andar, os objetos, as entidades, os efeitos, a iluminação das tochas, a neblina e o minimapa.
 - Os sprites (`hero-sprite.js`, `enemy-sprites.js`) são funções de desenho. O herói muda de proporções, cor de pele e traços conforme a raça.
 - **Arma na mão** (`hero-weapon.js`): as folhas de personagem já trazem uma arma pintada. A arma do item equipado é desenhada por cima, na mão e na pose da arma original (`WEAPON_POSES`, por classe e quadro, relativa à caixa visível do quadro). Cada ícone de arma tem o seu desenho, e a raridade muda metal, gema e brilho. No ataque do Cavaleiro a arma gira; no Arqueiro, a corda recua.
-- **Aparência** (`player.look = { skin, color, tint }`): `skin` troca a folha pela de outra raça; `color`/`tint` tingem a folha com o modo de mistura `color` do canvas (mantém a luminosidade), com cache por cor.
+- **Aparência** (`player.look = { parts }`): uma cor por peça (`hair`, `skin`, `hat`, `cape`, `chest`, `legs`, `boots`). `render/hero-parts.js` guarda a peça de cada pixel das 15 folhas e é gerado por `python3 tools/hero-parts/build.py` a partir das regiões em `regions.py` (rode de novo se trocar um PNG). `hero-colors.js` recolore mantendo o sombreado, com cache.
 
 ## Interface — `ui/`
 

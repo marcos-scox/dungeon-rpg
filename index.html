@@ -286,7 +286,7 @@
               <li>Cada masmorra tem 3 andares; no último vive um chefe. Derrotá-lo libera a próxima masmorra.</li>
               <li>Ao subir de nível você ganha 3 pontos de atributo (tela Personagem).</li>
               <li>Nas masmorras, morrer faz você perder 20% do ouro e recomeçar a masmorra. Na Sobrevivência, a morte encerra a partida sem essa penalidade.</li>
-              <li>A arma que você equipa aparece na mão do herói. Em Personagem → Aparência, troque a skin e a cor da skin (só visual).</li>
+              <li>A arma que você equipa aparece na mão do herói. Em Personagem → Aparência, pinte cabelo, pele e cada peça de roupa (só visual).</li>
               <li>Monstros podem acertar golpes críticos (CRÍTICO em vermelho). Campeões, chefes e regiões perigosas critam mais.</li>
               <li>No mapa aberto, os monstros deixam runas em vez de ouro. Venda no Mercado de Umbra (valor cheio) ou para a Lyra, na Encruzilhada (80%).</li>
               <li>Chamas de Ignara cortam a sua cura; correntezas e redemoinhos de Maréluz arrastam; golems de Velhapedra se partem em 5; tornados de Altavento perseguem você.</li>
@@ -367,14 +367,18 @@
           <div class="pts" id="char-points"></div>
           <section class="look-box" id="look-box" aria-labelledby="look-title">
             <h3 id="look-title">Aparência</h3>
-            <p class="muted small">Só visual: raça, classe e atributos não mudam.</p>
-            <div class="look-label">Skin</div>
-            <div class="look-skins" id="look-skins" role="radiogroup" aria-label="Skin do personagem"></div>
-            <div class="look-label">Cor da skin</div>
-            <div class="look-swatches" id="look-swatches"></div>
-            <div class="look-row"><label class="look-color"><input type="color" id="look-color" value="#c9a24a" aria-label="Escolher cor"><span>Cor personalizada</span></label></div>
-            <label class="look-row look-tint"><span>Intensidade</span><input type="range" id="look-tint" min="0" max="100" step="5" value="0" aria-label="Intensidade da cor"><b id="look-tint-val">0%</b></label>
-            <button class="btn xs" id="look-reset">Restaurar visual original</button>
+            <div class="look-stage">
+              <button class="look-turn" id="look-left" aria-label="Girar para a esquerda">‹</button>
+              <canvas id="look-preview" width="304" height="328" aria-label="Prévia do herói. Toque em uma peça para escolher"></canvas>
+              <button class="look-turn" id="look-right" aria-label="Girar para a direita">›</button>
+            </div>
+            <p class="look-tip">Toque no herói ou escolha a peça abaixo</p>
+            <div class="look-parts" id="look-parts" role="radiogroup" aria-label="Peça"></div>
+            <div class="look-pick">
+              <div class="look-pick-head"><b id="look-part-name"></b><button class="look-link" id="look-original">Cor original</button></div>
+              <div class="look-swatches" id="look-swatches"></div>
+            </div>
+            <div class="look-actions"><button class="btn xs" id="look-random">Sortear cores</button><button class="btn xs" id="look-reset">Restaurar tudo</button></div>
           </section>
         </div>
         <div>

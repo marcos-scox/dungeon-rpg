@@ -92,7 +92,7 @@ export const NPC_DEFS = {
     dialog: {
       start: { text: g => { const w = g.player.weapon; return w ? `Hum, ${w.name}. ${RARITY[w.rarity].name}, dano base ${w.dmg}. Repare: a arma que você equipa é a que aparece na sua mão, e quanto mais rara, mais ela brilha.` : 'Você está de mãos vazias! Equipe uma arma no Inventário (I) e ela aparece na sua mão.'; },
         options: [{ label: 'Como mudo o meu visual?', go: 'look' }, { label: 'Os monstros estão batendo mais forte?', go: 'crit' }, { label: 'Até logo', end: true }] },
-      look: { text: () => 'Abra a tela Personagem (C) e procure Aparência. Lá dá para trocar a skin pelo visual de outra raça e pintar a skin com a cor que quiser, na intensidade que quiser. É só aparência: os atributos não mudam.',
+      look: { text: () => 'Abra a tela Personagem (C) e procure Aparência. Toque no cabelo, na capa, na túnica, nas botas... e pinte cada peça com a cor que quiser. É só aparência: os atributos não mudam.',
         options: [{ label: 'Voltar', go: 'start' }, { label: 'Até logo', end: true }] },
       crit: { text: () => 'Estão, sim. Os monstros agora acertam golpes críticos com frequência: o dano sobe bastante e aparece CRÍTICO em vermelho. Campeões, Guardiões e criaturas de reinos perigosos critam ainda mais. Armadura e esquiva continuam sendo seus melhores amigos.',
         options: [{ label: 'Voltar', go: 'start' }, { label: 'Até logo', end: true }] },

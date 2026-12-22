@@ -22,7 +22,7 @@ export const gameSaveMethods = {
     const p = this.player;
     switch (s) {
       case 'settings': return { sfx: this.sound.sfxOn, music: this.sound.musicOn };
-      case 'character': return { id: p.id, name: p.name, race: p.race, cls: p.cls, createdAt: p.createdAt, level: p.level, xp: p.xp, hp: p.dead ? p.maxHp : Math.round(p.hp), mp: Math.round(p.mp),
+      case 'character': return { id: p.id, name: p.name, race: p.race, cls: p.cls, createdAt: p.createdAt, look: p.look, level: p.level, xp: p.xp, hp: p.dead ? p.maxHp : Math.round(p.hp), mp: Math.round(p.mp),
         base: { str: p.base.str, def: p.base.def, int: p.base.int, agi: p.base.agi }, points: p.points, gold: p.gold,
         skills: { ids: p.C.skills.slice(), racial: p.racial.id, cooldowns: p.cds.map(c => Math.max(0, Math.round(c * 10) / 10)) }, buffs: { fury: Math.max(0, Math.round(p.buffs.fury)) } };
       case 'inventory': return { bag: p.bag.items, equip: p.equip };

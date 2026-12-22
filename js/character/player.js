@@ -11,14 +11,8 @@ import { Inventory, bagCapacity } from '../inventory/backpack.js';
 import { equipmentMethods } from '../inventory/equipment.js';
 import { SLOTS } from '../inventory/items.js';
 import { circ, ell, ln, setFlash } from '../render/draw-utils.js';
+import { normalizeLook } from '../render/hero-colors.js';
 import { drawHero } from '../render/hero-sprite.js';
-
-// aparência personalizada do herói (tela Personagem → Aparência)
-export const LOOK_COLOR_RE = /^#[0-9a-f]{6}$/i;
-export function normalizeLook(l) {
-  const o = l && typeof l === 'object' ? l : {};
-  return { skin: RACES[o.skin] ? o.skin : null, color: typeof o.color === 'string' && LOOK_COLOR_RE.test(o.color) ? o.color.toLowerCase() : null, tint: Number.isFinite(o.tint) ? Math.max(0, Math.min(1, Math.round(o.tint * 100) / 100)) : 0 };
-}
 
 export class Player {
   constructor(game, d) {
@@ -27,7 +21,7 @@ export class Player {
     // raça e classe são definidas na criação e ficam fixas; os bônus raciais só entram no cálculo (recalc), nunca nos valores-base
     this.race = RACES[d.race] ? d.race : DEFAULT_RACE; this.R = RACES[this.race]; this.racial = RACIALS[this.R.racial];
     this.id = d.id || null; this.createdAt = d.createdAt || Date.now();
-    this.look = normalizeLook(d.look);   // aparência: skin (visual de outra raça) e cor; não altera atributos
+    this.look = normalizeLook(d.look);   // aparência: cores por peça; não altera atributos
     this.level = d.level || 1; this.xp = d.xp || 0; this.points = d.points || 0; this.gold = d.gold || 0;
     this.base = Object.assign({}, this.C.base, d.base || {});
     this.bag = new Inventory(bagCapacity(this.level)); (d.bag || []).forEach(it => this.bag.items.push(it));   // nenhum item é descartado, mesmo acima da capacidade

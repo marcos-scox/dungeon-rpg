@@ -6,6 +6,7 @@
  */
 import { shadow } from './draw-utils.js';
 import { drawHero as drawHeroProcedural } from './hero-sprite-procedural.js';
+import { recolorSheet } from './hero-colors.js';
 import { DEFAULT_WEAPON, WEAPON_POSES, drawHeldWeapon } from './hero-weapon.js';
 
 const COLS = 4;
@@ -46,6 +47,9 @@ function getSheet(race, cls) {
   return entry;
 }
 
+// chama fn quando a arte desta raça e classe terminar de carregar (não faz nada se já carregou)
+export function onHeroReady(race, cls, fn) { const e = getSheet(race, cls); if (e && !e.ready && !e.failed) e.listeners.push(fn); }
+
 // Pré-carrega todas as combinações para telas de seleção não exibirem o fallback
 // procedural antes de os sprites de referência terminarem de carregar.
 export function preloadHeroSprites(onReady) {
@@ -81,7 +85,14 @@ function frameBoxes(image) {
   return boxes;
 }
 
-// ---------------------------------------------------------------- aparência: tingimento da skin
+// Quadro do herói (0 frente, 1 esquerda, 2 costas, 3 direita) já com as cores: usado pela tela Aparência.
+export function heroFrame(race, cls, look, frame) {
+  const key = `${race}/${cls}`, entry = getSheet(race, cls); if (!entry || !entry.ready) return null;
+  const w = entry.image.naturalWidth / COLS;
+  return { image: recolorSheet(entry.image, key, look && look.parts), key, x: frame * w, w, h: entry.image.naturalHeight, sheetW: entry.image.naturalWidth };
+}
+
+// ---------------------------------------------------------------- NPCs: uma cor só para a figura inteira
 // Cor da skin: mistura matiz e saturação da cor escolhida mantendo a luminosidade original
 // (modo "color"), com intensidade de 0 a 1. O resultado fica em cache por folha + cor.
 const tintCache = new Map();
@@ -116,7 +127,7 @@ function drawSprite(g, entry, key, o) {
   const dh = 48 * scale;
   const dw = dh * (fw / fh);
   const look = o.look || null;
-  const src = look ? tintedImage(entry, key, look.color, look.tint) : image;
+  const src = !look ? image : look.parts ? recolorSheet(image, key, look.parts) : tintedImage(entry, key, look.color, look.tint);
   const cls = key.split('/')[1];
   const weapon = o.weapon === undefined ? null : (o.weapon || null);
   const pose = weapon && WEAPON_POSES[cls] ? WEAPON_POSES[cls][frame] : null;
@@ -132,14 +143,11 @@ function drawSprite(g, entry, key, o) {
   return true;
 }
 
-// Skin escolhida na tela Aparência (look.skin = id de uma raça): só muda o visual.
-export function heroSkinRace(race, look) { return look && look.skin && GENERATED[`${look.skin}/warrior`] ? look.skin : (race || 'viking'); }
-
 // A raça e a classe escolhem a aparência; os valores de jogo continuam em Player.
-// o.look = { skin, color, tint } (aparência personalizada) · o.weapon = item equipado (ou null);
+// o.look = { parts: { hair, chest... } } (cores do herói) ou { color, tint } (NPCs) · o.weapon = item equipado (ou null);
 // o.weapon === undefined usa a arma padrão da classe (prévias da criação de personagem).
 export function drawHero(g, cls, o = {}) {
-  const race = heroSkinRace(o.race, o.look), key = `${race}/${cls || 'warrior'}`;
+  const race = o.race || 'viking', key = `${race}/${cls || 'warrior'}`;
   const entry = getSheet(race, cls);
   if (o.weapon === undefined) o = Object.assign({}, o, { weapon: DEFAULT_WEAPON[cls] || null });
   else if (o.weapon && o.weapon.cls && o.weapon.cls !== cls) o = Object.assign({}, o, { weapon: null });
