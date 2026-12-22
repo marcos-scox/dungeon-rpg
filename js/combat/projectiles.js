@@ -3,9 +3,9 @@
  */
 import { TAU, chance, dist, rand } from '../core/utils.js';
 
-export const PROJ_COLORS = { snipe: '#ffd24a', arcane: '#9fd0ff', arrow: '#d9cfb4', pierce: '#8fffd0', arrowE: '#d9cfb4', efire: '#ff8a2a', bone: '#6fe3ff', web: '#eeeeee', venom: '#b6ff5a', dark: '#c77dff', rock: '#a08a6a', fireball: '#ff7a2a' };
+export const PROJ_COLORS = { snipe: '#ffd24a', arcane: '#9fd0ff', arrow: '#d9cfb4', pierce: '#8fffd0', arrowE: '#d9cfb4', efire: '#ff8a2a', bone: '#6fe3ff', web: '#eeeeee', venom: '#b6ff5a', dark: '#c77dff', rock: '#a08a6a', fireball: '#ff7a2a', fireballE: '#ff6a1a', water: '#7ff5e0', airball: '#d8f6ff', windblade: '#c8f0ff', bubble: '#a4fff0' };
 
-export const PROJ_NAMES = { arrowE: 'Flecha de Esqueleto', efire: 'Fogo Demoníaco', bone: 'Ossos Amaldiçoados', web: 'Teia Venenosa', venom: 'Veneno', dark: 'Energia Sombria', rock: 'Pedra Arremessada' };
+export const PROJ_NAMES = { arrowE: 'Flecha de Esqueleto', efire: 'Fogo Demoníaco', bone: 'Ossos Amaldiçoados', web: 'Teia Venenosa', venom: 'Veneno', dark: 'Energia Sombria', rock: 'Pedra Arremessada', fireballE: 'Bola de Fogo', water: 'Jato de Água', airball: 'Esfera de Vento', windblade: 'Lâmina de Vento', bubble: 'Bolha da Maré' };
 
 // métodos de Game definidos neste módulo (instalados na classe com mixin())
 export const projectileMethods = {
@@ -13,9 +13,20 @@ export const projectileMethods = {
   shoot(o) {
     this.projectiles.push({ x: o.x, y: o.y, vx: Math.cos(o.a) * o.speed, vy: Math.sin(o.a) * o.speed, a: o.a, r: o.r, dmg: o.dmg, crit: o.crit, owner: o.owner, kind: o.kind, life: o.life, max: o.life, explode: o.explode || 0, burn: o.burn || 0, mark: o.mark || 0, pierce: o.pierce || 0, hitSet: o.pierce ? new Set() : null });
   },
+  // o: r (raio), slow, src (quem atirou: nome e crítico), knock (empurrão), explode (raio da explosão), patch (deixa chamas),
+  // burn (queimadura), scorch (corta cura), life, pierceWalls
   enemyShot(x, y, a, speed, dmg, kind, o) {
     o = o || {};
-    this.projectiles.push({ x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, a, r: o.r || 6, dmg, owner: 'e', kind, life: 3.2, max: 3.2, slow: o.slow || 0, poison: kind === 'venom' ? 2.5 : (kind === 'web' ? 1.5 : 0), spin: rand(0, TAU) });
+    const pr = { x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, a, r: o.r || 6, dmg, owner: 'e', kind, life: o.life || 3.2, max: o.life || 3.2, slow: o.slow || 0, poison: kind === 'venom' ? 2.5 : (kind === 'web' ? 1.5 : 0), spin: rand(0, TAU) };
+    if (o.src) { pr.src = o.src; pr.name = o.src.name; }
+    if (o.knock) pr.knock = o.knock;
+    if (o.explode) pr.eExplode = o.explode;
+    if (o.patch) pr.patch = o.patch;
+    if (o.burn) pr.burn = o.burn;
+    if (o.scorch) pr.scorch = o.scorch;
+    if (o.pierceWalls) pr.pierceWalls = true;
+    this.projectiles.push(pr);
+    return pr;
   },
   updateProjectiles(dt) {
     const D = this.dungeon, p = this.player;
@@ -23,10 +34,13 @@ export const projectileMethods = {
       if (pr.dead) continue;
       pr.life -= dt; if (pr.spin !== undefined) pr.spin += dt * 12;
       const nx = pr.x + pr.vx * dt, ny = pr.y + pr.vy * dt;
-      if (D.solidAt(nx, ny)) { pr.dead = true; this.impact(pr); continue; }
+      if (D.solidAt(nx, ny) && !(pr.pierceWalls && D.inb && D.inb(Math.floor(nx / 32), Math.floor(ny / 32)))) { pr.dead = true; this.impact(pr); continue; }
       pr.x = nx; pr.y = ny;
       const k = pr.kind;
-      if (k === 'fireball' || k === 'efire') { if (Math.random() < 0.9) this.particle(pr.x, pr.y, rand(-20, 20) - pr.vx * 0.05, rand(-20, 20) - pr.vy * 0.05, rand(0.2, 0.4), rand(2, 4), chance(0.5) ? '#ff8a2a' : '#ffd24a'); }
+      if (k === 'fireballE') { if (Math.random() < 0.95) this.particle(pr.x, pr.y, rand(-25, 25) - pr.vx * 0.08, rand(-25, 25) - pr.vy * 0.08, rand(0.25, 0.5), rand(2.5, 5), chance(0.5) ? '#ff5a1a' : '#ffc04a'); }
+      else if (k === 'water' || k === 'bubble') { if (Math.random() < 0.5) this.particle(pr.x, pr.y, rand(-15, 15), rand(-15, 15), 0.3, 2.2, '#bffcf0'); }
+      else if (k === 'airball' || k === 'windblade') { if (Math.random() < 0.6) this.particle(pr.x + rand(-pr.r, pr.r) * 0.6, pr.y + rand(-pr.r, pr.r) * 0.6, -pr.vx * 0.1, -pr.vy * 0.1, 0.35, 2.4, 'rgba(230,250,255,.8)'); }
+      else if (k === 'fireball' || k === 'efire') { if (Math.random() < 0.9) this.particle(pr.x, pr.y, rand(-20, 20) - pr.vx * 0.05, rand(-20, 20) - pr.vy * 0.05, rand(0.2, 0.4), rand(2, 4), chance(0.5) ? '#ff8a2a' : '#ffd24a'); }
       else if (k === 'arcane') { if (Math.random() < 0.5) this.particle(pr.x, pr.y, 0, 0, 0.25, 2.5, '#9fd0ff'); }
       else if (k === 'pierce') this.particle(pr.x, pr.y, 0, 0, 0.3, 3, '#8fffd0');
       else if (k === 'snipe') this.particle(pr.x, pr.y, 0, 0, 0.35, 2.5, '#ffd24a');
@@ -43,13 +57,22 @@ export const projectileMethods = {
           }
         }
       } else if (!p.dead && dist(p.x, p.y - 4, pr.x, pr.y) < p.r + pr.r - 1) {
-        if (!(p.iframes > 0 && (p.dodge || p.dash)) && this.damagePlayer(pr.dmg, pr, { slow: pr.slow, poison: pr.poison })) { pr.dead = true; this.impact(pr); }
+        if (!(p.iframes > 0 && (p.dodge || p.dash)) && (pr.eExplode || this.damagePlayer(pr.dmg, pr, { slow: pr.slow, poison: pr.poison, knock: pr.knock || 0, ang: pr.a, burn: pr.burn, scorch: pr.scorch }))) { pr.dead = true; this.impact(pr); }
       }
-      if (!pr.dead && pr.life <= 0) { pr.dead = true; if (pr.explode) this.impact(pr); }
+      if (!pr.dead && pr.life <= 0) { pr.dead = true; if (pr.explode || pr.eExplode || pr.patch) this.impact(pr); }
     }
     if (this.projectiles.some(q => q.dead)) this.projectiles = this.projectiles.filter(q => !q.dead);
   },
   impact(pr) {
+    if (pr.owner === 'e' && (pr.eExplode || pr.patch)) {   // magias inimigas que explodem e/ou deixam chamas no chão
+      const R = pr.eExplode || 0, p = this.player;
+      if (R) {
+        this.explosionFx(pr.x, pr.y, R, PROJ_COLORS[pr.kind] || '#ff7a2a'); this.sound.play('explode'); this.shake(4);
+        if (!p.dead && dist(p.x, p.y, pr.x, pr.y) < R + p.r && !(p.iframes > 0 && (p.dodge || p.dash))) this.damagePlayer(pr.dmg, pr, { knock: pr.knock || 160, ang: Math.atan2(p.y - pr.y, p.x - pr.x), burn: pr.burn, scorch: pr.scorch });
+      }
+      if (pr.patch && this.spawnHazard) this.spawnHazard(Object.assign({ type: 'flames', x: pr.x, y: pr.y }, pr.patch));
+      return;
+    }
     if (pr.explode) {
       this.explosionFx(pr.x, pr.y, pr.explode, '#ff7a2a'); this.sound.play('explode'); this.shake(5);
       for (const e of this.enemies) {

@@ -1,5 +1,6 @@
 /* Dados estáveis do mundo aberto e números ajustáveis do modo. */
 export const WORLD_SEED = 0xC0A5EED;
+export const WORLD_LAYOUT_VERSION = 2;
 export const SURVIVAL_CONFIG = {
   width: 384,
   height: 384,
@@ -7,21 +8,30 @@ export const SURVIVAL_CONFIG = {
   flowWindow: 72,
   visionTiles: 18,
   minimapViewTiles: 56,
-  prepSeconds: 30,
-  waveSeconds: 45,
-  waveBaseEnemies: 8,
-  waveEnemiesPerWave: 2,
-  waveIntermissionSeconds: 10,
-  championEveryWaves: 5,
-  spawnMinPath: 12,
-  spawnMaxPath: 20,
-  spawnInterval: 2.5,
-  minSpawnInterval: 0.9,
-  maxEnemies: 50,
+  // Covis fixos: espaçamento da grade, filtros de segurança e ativação.
+  campSpacing: 16,
+  campMinGap: 11,
+  campSafeRadius: 20,
+  campShrineClearance: 7,
+  campRadius: 3,
+  campSizeMin: 2,
+  campSizeMax: 5,
+  campActivateTiles: 13,
+  campActivatePath: 22,
+  campMinPlayerTiles: 5,
+  campDespawnTiles: 30,
+  campRespawnSeconds: 30,
+  campTickSeconds: 0.2,
+  maxEnemies: 30,
+  dangerPerMinute: 0.3,
+  eliteChanceBase: 0.03,
+  eliteChancePerMinute: 0.02,
+  eliteChanceMax: 0.25,
+  lavaDamagePctPerSecond: 0.05,
+  lavaBurnSeconds: 2,
   dangerBase: 1,
   dangerPerHeroLevel: 0.55,
   dangerPerRealm: 1.25,
-  dangerPerWave: 0.35,
   scorePerKill: 25,
   scorePerRealmDanger: 0.5,
   lootPerRealmDanger: 0.2,
@@ -36,7 +46,7 @@ export const REALMS = {
   air: { id: 'air', name: 'Altavento', danger: 1, light: '220,238,255', ground: '#9db5c4', accent: '#c8f0ff', desc: 'Ilhas flutuantes, cristais e pontes de luz.' },
   water: { id: 'water', name: 'Maréluz', danger: 2, light: '120,220,218', ground: '#3a756f', accent: '#a9fff0', desc: 'Rios, lagos, cachoeiras e estátuas cobertas de musgo.' },
   earth: { id: 'earth', name: 'Velhapedra', danger: 3, light: '194,165,116', ground: '#77624a', accent: '#e1bd7d', desc: 'Ruínas antigas, poeira e estátuas quebradas.' },
-  fire: { id: 'fire', name: 'Ignara', danger: 4, light: '255,105,54', ground: '#5d302b', accent: '#ffb65c', desc: 'Basalto, crateras e rios de lava que não causam dano.' },
+  fire: { id: 'fire', name: 'Ignara', danger: 4, light: '255,105,54', ground: '#5d302b', accent: '#ffb65c', desc: 'Basalto, crateras e rios de lava que queimam quem os atravessa.' },
 };
 
 export const REALM_ORDER = ['crossroads', 'air', 'water', 'earth', 'fire'];

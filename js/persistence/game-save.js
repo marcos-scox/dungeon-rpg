@@ -13,9 +13,9 @@ export const gameSaveMethods = {
   hasSave() { return this.saves.hasSave(); },
   // ponto único de salvamento: urgentes gravam já; os demais são agrupados pelo SaveManager
   save(reason, urgent) {
-    if (!this.saves) return;
+    if (!this.saves) return Promise.resolve(false);
     if (this.player && reason !== 'settings') this.checkProgress();
-    this.saves.request(reason, urgent);
+    return this.saves.request(reason, urgent);
   },
   // monta cada seção gravada no IndexedDB a partir do estado atual
   buildSection(s) {

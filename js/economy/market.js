@@ -3,7 +3,7 @@
  */
 import { clamp, fmt } from '../core/utils.js';
 import { generateMarket } from './shop-generator.js';
-import { CONSUMABLE, makeConsumable } from '../inventory/items.js';
+import { CONSUMABLE, RUNE_IDS, isRune, makeConsumable } from '../inventory/items.js';
 
 // métodos de Game definidos neste módulo (instalados na classe com mixin())
 export const marketMethods = {
@@ -68,10 +68,37 @@ export const marketMethods = {
     this.save('market', true);
     return true;
   },
-  sell(item) {
+  sell(item, all) {
     if (this.state !== 'camp') return;
     const p = this.player;
+    if (item.kind === 'consumable' && all) {   // vende a pilha inteira
+      const n = item.qty, total = item.value * n; p.bag.remove(item); p.gold += total;
+      if (isRune(item)) this.stats.runeGold = (this.stats.runeGold || 0) + total;
+      this.sound.play('coin'); this.toast(`Vendido: ${item.name} ×${n} por ◆ ${total}`); this.save('inventory'); return;
+    }
     if (item.kind === 'consumable') p.bag.consume(item); else p.bag.remove(item);
+    if (isRune(item)) this.stats.runeGold = (this.stats.runeGold || 0) + item.value;
     p.gold += item.value; this.sound.play('coin'); this.toast(`Vendido por ◆ ${item.value}`); this.save('inventory');
+  },
+  // ---------------- runas: o mercado paga o valor cheio; a mercadora da Encruzilhada, uma fração
+  runeSummary(rate = 1) {
+    const p = this.player, by = {}; let count = 0, total = 0;
+    if (!p) return { count, total, by };
+    for (const it of p.bag.items) if (isRune(it)) { const v = Math.floor(CONSUMABLE[it.id].value * rate); by[it.id] = by[it.id] || { id: it.id, name: it.name, icon: it.icon, rarity: it.rarity, qty: 0, unit: v }; by[it.id].qty += it.qty; count += it.qty; total += v * it.qty; }
+    return { count, total, by, list: RUNE_IDS.filter(id => by[id]).map(id => by[id]) };
+  },
+  sellRunes(rate = 1, onlyId = null, who = 'O mercador') {
+    const p = this.player; if (!p) return 0;
+    let total = 0, count = 0;
+    for (const it of p.bag.items.slice()) {
+      if (!isRune(it) || (onlyId && it.id !== onlyId)) continue;
+      total += Math.floor(CONSUMABLE[it.id].value * rate) * it.qty; count += it.qty; p.bag.remove(it);
+    }
+    if (!count) { this.toast('Você não tem runas para vender.', 'warn'); this.sound.play('error'); return 0; }
+    p.gold += total; this.stats.runeGold = (this.stats.runeGold || 0) + total;
+    this.sound.play('coin'); this.sound.play('pickup');
+    this.toast(`${who} comprou ${count} runa(s) por ◆ ${fmt(total)}.`, 'good');
+    this.save('market', true);
+    return total;
   },
 };

@@ -9,14 +9,20 @@ export const physicsMethods = {
   move(e, dx, dy) {
     const D = this.dungeon, r = Math.min(e.r, 13); let hx = false, hy = false;
     const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 6)), sx = dx / steps, sy = dy / steps;
+    // monstros comuns não entram na lava (quem já caiu nela pode sair)
+    const avoidLava = D.isOpenWorld && e.isEnemy && !e.isBoss && !e.lavaImmune && !D.lavaCollides(e.x, e.y, r);
+    const blocked = (x, y) => D.collides(x, y, r) || (avoidLava && D.lavaCollides(x, y, r));
     for (let i = 0; i < steps; i++) {
-      if (sx) { e.x += sx; if (D.collides(e.x, e.y, r)) { e.x -= sx; hx = true; if (!sy) this.nudge(e, r, 'y', Math.abs(sx), Math.sign(sx)); } }
-      if (sy) { e.y += sy; if (D.collides(e.x, e.y, r)) { e.y -= sy; hy = true; if (!sx) this.nudge(e, r, 'x', Math.abs(sy), Math.sign(sy)); } }
+      if (sx) { e.x += sx; if (blocked(e.x, e.y)) { e.x -= sx; hx = true; this.nudge(e, r, 'y', Math.abs(sx), Math.sign(sx), sy, blocked); } }
+      if (sy) { e.y += sy; if (blocked(e.x, e.y)) { e.y -= sy; hy = true; this.nudge(e, r, 'x', Math.abs(sy), Math.sign(sy), sx, blocked); } }
     }
     return { x: hx, y: hy, hit: hx || hy };
   },
   // ajuda a contornar quinas: desliza em direção à passagem livre mais próxima
-  nudge(e, r, axis, amt, dir) {
+  nudge(e, r, axis, amt, dir, want, blocked) {
+    // em diagonal o herói já desliza sozinho pela parede: puxá-lo para a passagem anulava o movimento e o prendia.
+    // Desvios pequenos do direcional de toque não contam como diagonal.
+    if (Math.abs(want) > amt * 0.4) return;
     const D = this.dungeon;
     const along = axis === 'y' ? 'x' : 'y';
     const front = Math.floor((e[along] + dir * (r + 2)) / TS), cur = Math.floor(e[axis] / TS);
@@ -28,7 +34,13 @@ export const physicsMethods = {
     }
     if (best === null || bd > 22 || bd < 0.5) return;
     const step = Math.sign(best - e[axis]) * Math.min(bd, amt * 0.9);
-    e[axis] += step; if (D.collides(e.x, e.y, r)) e[axis] -= step;
+    e[axis] += step; if (blocked(e.x, e.y)) e[axis] -= step;
+  },
+  // segurança: se o herói acabar dentro de um objeto (salto, empurrão, troca de mapa), volta ao ponto livre mais próximo
+  freePlayer() {
+    const D = this.dungeon, p = this.player, r = Math.min(p.r, 13);
+    if (!D.collides(p.x, p.y, r)) return;
+    for (let d = 4; d <= 160; d += 6) for (let a = 0; a < TAU; a += TAU / 16) { const x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d; if (!D.collides(x, y, r)) { p.x = x; p.y = y; return; } }
   },
   separate() {
     const E = this.enemies, p = this.player;

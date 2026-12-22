@@ -6,6 +6,16 @@
 
 ---
 
+## Novidades da versão 1.5
+
+- **Arma equipada na mão:** o herói mostra a arma que você equipou (espada, montante, machado, maça, cajado, varinha, orbe, arco, arco longo ou besta), com metal, gema e brilho de acordo com a raridade.
+- **Aparência:** troque a skin pelo visual de qualquer raça e pinte a skin com a cor e a intensidade que quiser (Personagem → Aparência). É só visual.
+- **NPCs com diálogo:** quatro moradores na Encruzilhada, um vigia em cada santuário e um explorador no primeiro andar de cada masmorra.
+- **Runas no mapa aberto:** na Sobrevivência, os monstros deixam runas do próprio reino, vendidas no Mercado de Umbra (valor cheio) ou para a Lyra (80%). Nas masmorras, continua caindo ouro.
+- **Crítico dos monstros:** todos os monstros podem acertar críticos (12% de base, até 38% em Campeões, chefes e regiões perigosas).
+- **Poderes por reino:** Ignara conjura bolas de fogo, chamas que queimam e cortam a cura e investidas; Velhapedra salta com dano em área, arremessa pedras e os golems se partem em 5 pequenos; Maréluz dispara jatos, cria correntezas que deixam lento e redemoinhos que puxam; Altavento lança tornados, esferas de ar gigantes e salta com dano em área.
+- **Um Guardião por reino:** Aeral, Náyade, Gor-Mol e Ssar, cada um com padrões próprios, fúria com metade da vida e arena selada em volta do santuário.
+
 ## Sumário
 
 1. [Apresentação](#1-apresentação)
@@ -57,6 +67,9 @@
 - **Missões e conquistas**.
 - **Salvamento automático no IndexedDB**, com exportação e importação de arquivos.
 - **Controles de toque** para celular e tablet.
+- **Arma equipada visível na mão** e **aparência personalizável** (skin de qualquer raça e cor da skin).
+- **NPCs com diálogo** no mapa aberto e nas masmorras.
+- **Sobrevivência em mundo aberto** com quatro reinos, poderes próprios das criaturas de cada reino, **runas** para vender e **quatro Guardiões**.
 
 ## 4. Raças
 
@@ -85,6 +98,7 @@ Cada habilidade tem custo de mana e recarga próprios. Os valores completos apar
 ## 6. Combate e exploração
 
 - **Inimigos:** Goblin, Esqueleto Arqueiro, Aranha Gigante, Orc Brutamontes, Demônio e Cavaleiro Amaldiçoado. Cada um tem o seu comportamento: corpo a corpo, à distância, salto, investida e conjuração. Há versões **Campeãs**, mais fortes e com saque melhor.
+- **Crítico dos monstros:** todo monstro pode acertar um crítico (12% de base, mais para Campeões, chefes e regiões perigosas, até 38%), que multiplica o dano por 1,6.
 - **Chefes:** Malakar, o Rei Esqueleto; Vex'ara, a Rainha Aranha; Gorbag, Senhor da Guerra; Baal'zur, o Arquidemônio; e O Cavaleiro Sem Nome. Cada chefe tem vários padrões de ataque, com avisos visuais antes do golpe, e entra em fúria com pouca vida. Derrotar o chefe libera a próxima masmorra.
 - **Masmorras:** Catacumbas Esquecidas, Ninho da Viúva, Fortaleza Sangrenta, Abismo Infernal, Cripta dos Condenados e Abismo Eterno.
 - **Neblina de guerra:** o que você nunca viu fica escuro, o que já foi descoberto continua revelado e o que está à vista agora aparece destacado.
@@ -115,6 +129,7 @@ Cada habilidade tem custo de mana e recarga próprios. Os valores completos apar
 - **Preço:** considera a raridade, o nível do item, a força real dos atributos (comparada à média de itens do mesmo tipo), a utilidade para a sua classe e a qualidade especial *Obra-prima*.
 - **Nível necessário:** às vezes aparecem itens acima do seu nível. Dá para comprar e guardar na mochila, mas só equipa ao alcançar o nível exigido.
 - **Revenda:** o comerciante paga no máximo 25% do preço de compra.
+- **Runas:** o quadro *Comprador de runas* compra todas as runas da mochila pelo valor cheio (Fragmento ◆ 8, Vento ◆ 12, Maré ◆ 18, Pedra ◆ 26, Fogo ◆ 36, Ancestral ◆ 250).
 
 Todos os números ficam em `js/economy/economy.js` (`MARKET_CONFIG`).
 
@@ -166,8 +181,9 @@ dungeon-rpg/
 │   ├── economy/            economia, gerador de estoque e mercado
 │   ├── progression/        missões e conquistas
 │   ├── persistence/        banco de dados, salvar, carregar, validar, migrar, arquivos
-│   ├── render/             renderização, sprites, efeitos e atlas
-│   └── ui/                 menus, criação, HUD, inventário, personagem, mercado, mapa
+│   ├── render/             renderização, sprites, arma na mão, efeitos e atlas
+│   ├── world/              mundo aberto, Sobrevivência, Guardiões dos reinos e NPCs
+│   └── ui/                 menus, criação, HUD, inventário, personagem (aparência), mercado, mapa, diálogos
 ├── tools/
 │   └── check-modules.mjs   confere imports, exportações e dependências circulares
 └── docs/
@@ -227,7 +243,8 @@ Todos os caminhos do projeto são relativos, então ele funciona tanto nesse end
 | Habilidade racial | `4` |
 | Esquiva | `Shift` ou `K` |
 | Poção de vida / mana | `Q` / `R` |
-| Interagir (baús, escadas, portais) | `E`, `F` ou `Enter` |
+| Interagir (baús, escadas, portais, santuários, conversar com NPCs) | `E`, `F` ou `Enter` |
+| Diálogo: escolher opção · avançar · fechar | `1`–`5` · `Enter`/`Espaço` · `Esc` |
 | Inventário · Personagem · Atlas | `I` · `C` · `M` (ou `Tab`) |
 | Mercado (no acampamento) | `B` |
 | Pausa / fechar painel | `Esc` ou `P` |

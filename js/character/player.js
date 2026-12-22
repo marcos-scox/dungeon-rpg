@@ -13,6 +13,13 @@ import { SLOTS } from '../inventory/items.js';
 import { circ, ell, ln, setFlash } from '../render/draw-utils.js';
 import { drawHero } from '../render/hero-sprite.js';
 
+// aparência personalizada do herói (tela Personagem → Aparência)
+export const LOOK_COLOR_RE = /^#[0-9a-f]{6}$/i;
+export function normalizeLook(l) {
+  const o = l && typeof l === 'object' ? l : {};
+  return { skin: RACES[o.skin] ? o.skin : null, color: typeof o.color === 'string' && LOOK_COLOR_RE.test(o.color) ? o.color.toLowerCase() : null, tint: Number.isFinite(o.tint) ? Math.max(0, Math.min(1, Math.round(o.tint * 100) / 100)) : 0 };
+}
+
 export class Player {
   constructor(game, d) {
     this.g = game;
@@ -20,6 +27,7 @@ export class Player {
     // raça e classe são definidas na criação e ficam fixas; os bônus raciais só entram no cálculo (recalc), nunca nos valores-base
     this.race = RACES[d.race] ? d.race : DEFAULT_RACE; this.R = RACES[this.race]; this.racial = RACIALS[this.R.racial];
     this.id = d.id || null; this.createdAt = d.createdAt || Date.now();
+    this.look = normalizeLook(d.look);   // aparência: skin (visual de outra raça) e cor; não altera atributos
     this.level = d.level || 1; this.xp = d.xp || 0; this.points = d.points || 0; this.gold = d.gold || 0;
     this.base = Object.assign({}, this.C.base, d.base || {});
     this.bag = new Inventory(bagCapacity(this.level)); (d.bag || []).forEach(it => this.bag.items.push(it));   // nenhum item é descartado, mesmo acima da capacidade
@@ -28,7 +36,7 @@ export class Player {
     this.x = 0; this.y = 0; this.r = 11; this.aim = 0; this.aimHold = 0; this.moveA = 0;
     this.cds = [0, 0, 0, 0]; this.atkT = 0; this.dodgeCd = 0; this.iframes = 0; this.hurtT = 0; this.lastHit = 99;
     this.dodge = null; this.dash = null; this.swingT = 0; this.swingMax = 0.2; this.swingDir = 1; this.swingBig = false;
-    this.kb = { x: 0, y: 0 }; this.st = { poison: 0, poisonDps: 0, slow: 0, tick: 0 }; this.buffs = { fury: 0, regen: 0, elfstep: 0, stoneskin: 0, nordic: 0, bulwark: 0 }; this.regenTick = 0;
+    this.kb = { x: 0, y: 0 }; this.st = { poison: 0, poisonDps: 0, slow: 0, tick: 0, burn: 0, ignite: 0, igniteDps: 0, igniteTick: 0, scorch: 0 }; this.buffs = { fury: 0, regen: 0, elfstep: 0, stoneskin: 0, nordic: 0, bulwark: 0 }; this.regenTick = 0;
     this.anim = 0; this.moving = false; this.dead = false; this.skillAnim = 0;
     this.recalc();
     this.hp = d.hp > 0 ? Math.min(d.hp, this.maxHp) : this.maxHp;
@@ -80,9 +88,13 @@ export class Player {
     this.hp += Math.max(0, this.maxHp - oh); this.mp += Math.max(0, this.maxMp - om);
     return true;
   }
-  heal(n) { const h = Math.min(this.maxHp - this.hp, n); if (h <= 0) return; this.hp += h; this.g.addText(this.x, this.y - 24, '+' + Math.round(h), '#6dff7a', 13); }
+  // "corta cura" (chamas de Ignara): enquanto st.scorch > 0, toda cura rende só 30%
+  get healMult() { return this.st.scorch > 0 ? 0.3 : 1; }
+  heal(n) { const h = Math.min(this.maxHp - this.hp, n * this.healMult); if (h <= 0) return; this.hp += h; this.g.addText(this.x, this.y - 24, '+' + Math.round(h), this.st.scorch > 0 ? '#c9a06a' : '#6dff7a', 13); }
+  clearStatus() { const s = this.st; s.poison = 0; s.slow = 0; s.burn = 0; s.ignite = 0; s.igniteDps = 0; s.scorch = 0; this.kb.x = this.kb.y = 0; }
   update(dt) {
     const g = this.g, inp = g.input;
+    if (!g.tickPlayerLavaBurning(dt)) return;
     this.anim += dt; this.skillAnim = Math.max(0, this.skillAnim - dt);
     for (let i = 0; i < 4; i++) if (this.cds[i] > 0) this.cds[i] -= dt;
     for (const k of ['regen', 'elfstep', 'stoneskin', 'nordic', 'bulwark']) if (this.buffs[k] > 0) this.buffs[k] -= dt;
@@ -90,12 +102,23 @@ export class Player {
       this.regenTick += dt;
       while (this.regenTick >= 0.5) { this.regenTick -= 0.5; this.heal(this.maxHp * RACIALS.regen.heal / (RACIALS.regen.dur * 2)); if (Math.random() < 0.8) g.particle(this.x + rand(-8, 8), this.y - rand(0, 16), 0, -40, 0.6, 2.5, '#6dff7a'); }
     }
-    if (this.buffs.elfstep > 0 && this.moving && Math.random() < 0.35) g.effects.push({ type: 'ghost', x: this.x, y: this.y, aim: this.aim, cls: this.cls, race: this.race, t: 0.25, max: 0.25 });
+    if (this.buffs.elfstep > 0 && this.moving && Math.random() < 0.35) g.effects.push({ type: 'ghost', x: this.x, y: this.y, aim: this.aim, cls: this.cls, race: this.race, look: this.look, weapon: this.weapon, t: 0.25, max: 0.25 });
     this.atkT -= dt; this.dodgeCd -= dt; this.iframes -= dt; this.hurtT -= dt; this.lastHit += dt; this.swingT -= dt; this.aimHold -= dt;
     if (this.buffs.fury > 0) this.buffs.fury -= dt;
     this.mp = Math.min(this.maxMp, this.mp + this.mregen * dt);
-    this.hp = Math.min(this.maxHp, this.hp + this.hregen * (this.lastHit > 5 ? 4 : 1) * dt);
+    this.hp = Math.min(this.maxHp, this.hp + this.hregen * (this.lastHit > 5 ? 4 : 1) * this.healMult * dt);
     if (this.st.slow > 0) this.st.slow -= dt;
+    if (this.st.scorch > 0) this.st.scorch -= dt;
+    if (this.st.pulled > 0) this.st.pulled -= dt;
+    if (this.st.ignite > 0) {   // queimadura: dano de fogo a cada 0,5 s
+      this.st.ignite -= dt; this.st.igniteTick += dt;
+      if (Math.random() < dt * 16) g.particle(this.x + rand(-7, 7), this.y - rand(0, 18), rand(-8, 8), rand(-60, -30), rand(0.3, 0.6), rand(2, 3.5), Math.random() < 0.5 ? '#ff8a2a' : '#ffd24a');
+      if (this.st.igniteTick >= 0.5) {
+        this.st.igniteTick = 0; const d = Math.max(1, this.st.igniteDps * 0.5); this.hp -= d; this.lastHit = 0;
+        g.addText(this.x, this.y - 22, Math.round(d), '#ff9a3a', 12);
+        if (this.hp <= 0) { g.playerDie('Chamas de Ignara'); return; }
+      }
+    }
     if (this.st.poison > 0) {
       this.st.poison -= dt; this.st.tick += dt;
       if (this.st.tick >= 0.5) {
@@ -116,7 +139,7 @@ export class Player {
       if (d.t <= 0) this.dash = null;
     } else if (this.dodge) {
       const d = this.dodge; d.t -= dt; vx = Math.cos(d.a) * d.speed; vy = Math.sin(d.a) * d.speed; this.moving = true;
-      if (Math.random() < 0.6) g.effects.push({ type: 'ghost', x: this.x, y: this.y, aim: this.aim, cls: this.cls, race: this.race, t: 0.2, max: 0.2 });
+      if (Math.random() < 0.6) g.effects.push({ type: 'ghost', x: this.x, y: this.y, aim: this.aim, cls: this.cls, race: this.race, look: this.look, weapon: this.weapon, t: 0.2, max: 0.2 });
       if (d.t <= 0) this.dodge = null;
     } else {
       const m = inp.moveVec(); this.moving = m.x !== 0 || m.y !== 0;
@@ -170,18 +193,19 @@ export class Player {
   }
   draw(g) {
     g.save(); g.translate(this.x, this.y);
-    if (this.dead) { g.globalAlpha = 0.85; g.rotate(Math.PI / 2 * (Math.cos(this.aim) < 0 ? -1 : 1)); drawHero(g, this.cls, { t: Math.max(0, 1.8 - (g.deathT || 0)), aim: this.aim, swing: -1, race: this.race, dead: true }); g.restore(); return; }
+    if (this.dead) { g.globalAlpha = 0.85; g.rotate(Math.PI / 2 * (Math.cos(this.aim) < 0 ? -1 : 1)); drawHero(g, this.cls, { t: Math.max(0, 1.8 - (g.deathT || 0)), aim: this.aim, swing: -1, race: this.race, dead: true, look: this.look, weapon: this.weapon }); g.restore(); return; }
     if ((this.dodge || this.dash) && this.iframes > 0) g.globalAlpha = 0.6;
     if (this.buffs.fury > 0) { const p = 0.5 + Math.sin(this.anim * 8) * 0.25; const gr = g.createRadialGradient(0, 0, 4, 0, 0, 24); gr.addColorStop(0, `rgba(255,60,20,${0.35 * p})`); gr.addColorStop(1, 'rgba(255,60,20,0)'); g.fillStyle = gr; circ(g, 0, 0, 24); }
     if (this.buffs.nordic > 0) { const p = 0.55 + Math.sin(this.anim * 10) * 0.25; const gr = g.createRadialGradient(0, -4, 4, 0, -4, 28); gr.addColorStop(0, `rgba(255,90,40,${0.4 * p})`); gr.addColorStop(1, 'rgba(120,160,255,0)'); g.fillStyle = gr; circ(g, 0, -4, 28); }
     if (this.buffs.regen > 0) { g.strokeStyle = `rgba(110,255,120,${0.35 + Math.sin(this.anim * 6) * 0.15})`; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 10, 15, 6, 0, 0, TAU); g.stroke(); }
     setFlash(this.hurtT > 0.1);
-    drawHero(g, this.cls, { t: this.anim, moving: this.moving, aim: this.aim, moveA: this.moveA, swing: this.swingT > 0 ? 1 - this.swingT / this.swingMax : -1, dir: this.swingDir, big: this.swingBig, skill: this.skillAnim > 0, hurt: this.hurtT > 0.1, race: this.race });
+    drawHero(g, this.cls, { t: this.anim, moving: this.moving, aim: this.aim, moveA: this.moveA, swing: this.swingT > 0 ? 1 - this.swingT / this.swingMax : -1, dir: this.swingDir, big: this.swingBig, skill: this.skillAnim > 0, hurt: this.hurtT > 0.1, race: this.race, look: this.look, weapon: this.weapon });
     setFlash(false);
     if (this.buffs.stoneskin > 0) { g.fillStyle = 'rgba(140,130,115,.32)'; ell(g, 0, -4, 13, 17); g.strokeStyle = 'rgba(200,190,170,.55)'; g.lineWidth = 1.2; ln(g, -6, -14, -2, -6); ln(g, -2, -6, -5, 2); ln(g, 5, -10, 3, -2); }
     if (this.buffs.bulwark > 0) { g.strokeStyle = `rgba(255,211,106,${0.55 + Math.sin(this.anim * 9) * 0.2})`; g.lineWidth = 2.5; g.beginPath(); g.arc(0, -4, 19, 0, TAU); g.stroke(); }
     if (this.st.poison > 0) { g.fillStyle = 'rgba(100,255,80,.18)'; circ(g, 0, -4, 14); }
     if (this.st.slow > 0) { g.strokeStyle = 'rgba(230,230,230,.45)'; g.lineWidth = 1; for (let i = 0; i < 4; i++) ln(g, -12 + i * 6, -14, -9 + i * 6, 10); }
+    if (this.st.scorch > 0) { g.strokeStyle = `rgba(255,120,40,${0.35 + Math.sin(this.anim * 9) * 0.15})`; g.lineWidth = 1.5; g.beginPath(); g.ellipse(0, 10, 13, 5, 0, 0, TAU); g.stroke(); }
     g.restore();
   }
 }

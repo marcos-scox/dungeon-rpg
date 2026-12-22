@@ -9,7 +9,7 @@ export const SAVE_FORMAT = 'cronicas-de-umbra-save';
 
 export const SAVE_FORMAT_VERSION = 5;            // 1 = LocalStorage antigo · 2 = IndexedDB · 3 = + atlas do mapa · 4 = raça, id do personagem, vários personagens · 5 = mercado rotativo
 
-export const GAME_VERSION = '1.4.0';
+export const GAME_VERSION = '1.5.0';
 
 export const MAX_CHARACTERS = 30;
 

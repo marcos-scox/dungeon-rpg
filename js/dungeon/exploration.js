@@ -124,6 +124,7 @@ export const explorationMethods = {
     const bossKey = D.bossKey;
     this.dungeon = D; this.danger = danger; this.def = def; this.bossFloor = bossFloor;
     this.clearWorld(); this.boss = null; this.bossLocked = false; this.pendingVictory = false;
+    this.setupDungeonNpc();
     D.spawns.forEach((s, i) => { const e = new Enemy(this, s.type, s.x, s.y, danger, s.elite); e.spawnIdx = i; this.enemies.push(e); });
     if (bossKey && D.bossRoom) {
       const rm = D.bossRoom;
@@ -148,7 +149,9 @@ export const explorationMethods = {
   interact() {
     if (!this.canAct() || !this.interactable) return;
     const it = this.interactable; this.interactable = null;
-    if (it.type === 'chest') this.openChest(it.obj);
+    if (it.type === 'npc') this.talkTo(it.obj);
+    else if (it.type === 'cartographer') this.activateCartographer(it.obj);
+    else if (it.type === 'chest') this.openChest(it.obj);
     else if (it.type === 'stairs') this.nextFloor();
     else if (it.type === 'portal') this.usePortal();
     else if (it.type === 'sanctuary') this.activateSanctuary(it.obj);
@@ -156,9 +159,13 @@ export const explorationMethods = {
   findInteract() {
     const p = this.player, D = this.dungeon; let best = null, bd = 46;
     if (!p.dead) {
+      for (const n of this.npcs || []) { const d = dist(p.x, p.y, n.x, n.y); if (d < bd) { bd = d; best = { type: 'npc', obj: n, label: 'Conversar com ' + n.name }; } }
       for (const c of D.chests) if (!c.open) { const d = dist(p.x, p.y, c.x, c.y); if (d < bd) { bd = d; best = { type: 'chest', obj: c, label: c.ornate ? 'Abrir baú ornamentado' : 'Abrir baú' }; } }
       if (D.stairs) { const d = dist(p.x, p.y, D.stairs.x, D.stairs.y); if (d < 42 && d < bd) { bd = d; best = { type: 'stairs', label: 'Descer as escadas' }; } }
       if (D.portal) { const d = dist(p.x, p.y, D.portal.x, D.portal.y); if (d < 46 && d < bd) { bd = d; best = { type: 'portal', label: D.portal.toCamp ? 'Atravessar o portal (voltar ao acampamento)' : 'Atravessar o portal (próximo andar)' }; } }
+      if (D.isOpenWorld && this.mode === 'survival' && this.survivalRun) for (const lm of D.landmarks || []) {
+        if (D.landmarkState.has(lm.id)) continue; const d = dist(p.x, p.y, lm.x, lm.y); if (d < 55 && d < bd) { bd = d; best = { type: 'cartographer', obj: lm, label: 'Registrar no Marco do Cartógrafo' }; }
+      }
       if (D.isOpenWorld && this.mode === 'survival' && this.survivalRun) for (const shrine of D.sanctuaries) {
         if (this.survivalRun.sanctuaries[shrine.id]) continue;
         const d = dist(p.x, p.y, shrine.x, shrine.y);
@@ -168,6 +175,29 @@ export const explorationMethods = {
       }
     }
     this.interactable = best;
+  },
+  async activateCartographer(mark) {
+    const D = this.dungeon;
+    if (!D || !mark || D.landmarkState.has(mark.id) || D.checkpointPending) return false;
+    D.checkpointPending = true;
+    const key = 'survival:world', oldEntry = this.atlas[key] ? JSON.parse(JSON.stringify(this.atlas[key])) : null;
+    const wasDirty = this.atlasDirty.has(key), candidate = new Uint8Array(D.explored), landmarks = new Set(D.landmarkState);
+    for (const lm of D.landmarks || []) if (D.inb(lm.tx, lm.ty) && candidate[D.idx(lm.tx, lm.ty)]) landmarks.add(lm.id);
+    const entry = { key, worldSeed: D.seed, layoutVersion: D.savedExplorationEntry().layoutVersion, packBits: packBits(candidate), landmarks: Array.from(landmarks).slice(0, 64) };
+    this.atlas[key] = entry; this.atlasDirty.add(key);
+    try {
+      const saved = await this.save('survival-landmark', true);
+      if (!saved) throw new Error('gravação não confirmada');
+      D.savedExplored.set(candidate); D.landmarkState = landmarks; D.savedRevision = (D.savedRevision || 0) + 1;
+      D.minimapDirty = true; D.rev++; this.sound.play('rare'); this.shake(3);
+      this.toast('Mapa salvo no Marco do Cartógrafo.', 'good');
+      return true;
+    } catch (e) {
+      if (oldEntry) this.atlas[key] = oldEntry; else delete this.atlas[key];
+      if (wasDirty) this.atlasDirty.add(key); else this.atlasDirty.delete(key);
+      this.toast('Não foi possível salvar o mapa no Marco do Cartógrafo.', 'warn');
+      return false;
+    } finally { D.checkpointPending = false; }
   },
   openChest(c) {
     c.open = true; this.dungeon.rev++; this.stats.chests++; this.sound.play('chest'); this.shake(3);

@@ -188,16 +188,44 @@ function drawTerrainEdges(g, D, tx, ty, tile, x, y) {
   }
 }
 
-function chunkCanvas(D, cx, cy, size) {
+// Um bloco (chunk) do mapa é pintado linha a linha, para poder ser preparado aos poucos.
+function startChunk(D, cx, cy, size) {
   const c = document.createElement('canvas'); c.width = c.height = size * TS;
   const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const tx = cx * size + x, ty = cy * size + y;
-    if (!D.inb(tx, ty)) continue;
-    drawTile(g, D, tx, ty, D.get(tx, ty), D.realm(tx, ty), x * TS, y * TS);
+  return { D, cx, cy, size, key: cx + ',' + cy, canvas: c, g, row: 0, done: false };
+}
+
+function paintChunkRow(job) {
+  const { D, cx, cy, size, g } = job;
+  if (job.row < size) {
+    const y = job.row++, ty = cy * size + y;
+    for (let x = 0; x < size; x++) { const tx = cx * size + x; if (D.inb(tx, ty)) drawTile(g, D, tx, ty, D.get(tx, ty), D.realm(tx, ty), x * TS, y * TS); }
+    return;
   }
-  for (const p of D.lowPropsByChunk?.get(cx + ',' + cy) || []) drawLowProp(g, p, (p.tx - cx * size) * TS, (p.ty - cy * size) * TS);
-  return c;
+  for (const p of D.lowPropsByChunk?.get(job.key) || []) drawLowProp(g, p, (p.tx - cx * size) * TS, (p.ty - cy * size) * TS);
+  job.done = true;
+}
+
+function storeChunk(D, job) {
+  D.chunkCache.set(job.key, job.canvas);
+  while (D.chunkCache.size > D.chunkCacheLimit) D.chunkCache.delete(D.chunkCache.keys().next().value);
+}
+
+// Prepara os blocos vizinhos antes de entrarem na tela, gastando no máximo budgetMs por quadro.
+// Sem isso, cruzar a borda de um bloco desenhava vários de uma vez e a caminhada engasgava.
+function prewarmChunks(D, size, cx0, cy0, cx1, cy1, budgetMs = 2) {
+  const maxX = Math.ceil(D.W / size) - 1, maxY = Math.ceil(D.H / size) - 1, end = performance.now() + budgetMs;
+  do {
+    let job = D.chunkJob;
+    if (job && (D.chunkCache.has(job.key) || job.cx < cx0 - 1 || job.cx > cx1 + 1 || job.cy < cy0 - 1 || job.cy > cy1 + 1)) job = D.chunkJob = null;
+    if (!job) {
+      for (let cy = Math.max(0, cy0 - 1); cy <= Math.min(maxY, cy1 + 1) && !job; cy++) for (let cx = Math.max(0, cx0 - 1); cx <= Math.min(maxX, cx1 + 1); cx++) if (!D.chunkCache.has(cx + ',' + cy)) { job = startChunk(D, cx, cy, size); break; }
+      if (!job) return;
+      D.chunkJob = job;
+    }
+    paintChunkRow(job);
+    if (job.done) { storeChunk(D, job); D.chunkJob = null; }
+  } while (performance.now() < end);
 }
 
 function collectChunkProps(index, D, left, top, right, bottom) {
@@ -216,9 +244,16 @@ export function drawWorldChunks(g, D, left, top, right, bottom) {
   for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
     const key = cx + ',' + cy;
     let c = D.chunkCache.get(key);
-    if (!c) { c = chunkCanvas(D, cx, cy, size); D.chunkCache.set(key, c); while (D.chunkCache.size > D.chunkCacheLimit) D.chunkCache.delete(D.chunkCache.keys().next().value); }
+    if (c) { D.chunkCache.delete(key); D.chunkCache.set(key, c); }   // o mais usado vai para o fim da fila (LRU)
+    else {
+      const job = D.chunkJob && D.chunkJob.key === key ? D.chunkJob : startChunk(D, cx, cy, size);
+      while (!job.done) paintChunkRow(job);
+      if (D.chunkJob === job) D.chunkJob = null;
+      storeChunk(D, job); c = job.canvas;
+    }
     g.drawImage(c, cx * size * TS, cy * size * TS);
   }
+  prewarmChunks(D, size, cx0, cy0, cx1, cy1);
 }
 
 function drawTallProp(g, p, t) {
@@ -227,6 +262,9 @@ function drawTallProp(g, p, t) {
   const shadow = () => { g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(w * 0.52, h - 4, w * 0.48, Math.max(4, w * 0.13), 0, 0, Math.PI * 2); g.fill(); };
   shadow();
   switch (p.type) {
+    case 'cartographer-mark': {
+      const pulse = .6 + Math.sin(t * 3 + p.seed * .001) * .2; g.globalCompositeOperation = 'lighter'; g.globalAlpha = .18 * pulse; g.fillStyle = '#8de8ff'; g.beginPath(); g.arc(w / 2, h * .45, 20, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; g.fillStyle = '#253548'; g.fillRect(w * .25, h * .55, w * .5, h * .28); g.strokeStyle = '#b8f5ff'; g.lineWidth = 2; g.strokeRect(w * .3, h * .2, w * .4, h * .42); g.fillStyle = '#e8fbff'; g.fillRect(w * .43, h * .3, w * .14, h * .06); g.globalCompositeOperation = 'source-over'; break;
+    }
     case 'sanctuary': {
       const colors = { crossroads: '#f0d49a', air: '#a8f2ff', water: '#74ead5', earth: '#e3be77', fire: '#ff9a53' };
       const color = colors[p.realm] || '#f0d49a', pulse = .65 + Math.sin(t * 2.4 + p.seed * .001) * .18, cx = w / 2;
@@ -353,25 +391,48 @@ function drawWorldAnimations(g, D, game, left, top, right, bottom) {
   }
 }
 
+function drawSurvivalCamps(g, D, game, left, top, right, bottom) {
+  if (game.mode !== 'survival' || !D.camps?.length) return;
+  const run = game.survivalRun, t = game.time;
+  const embers = { crossroads: '#e6c27a', air: '#a8edff', water: '#68e4c8', earth: '#dfb66f', fire: '#ff7542' };
+  D.camps.forEach((camp, i) => {
+    if (camp.tx < left - 4 || camp.tx > right + 4 || camp.ty < top - 4 || camp.ty > bottom + 4 || !D.isVisible(camp.tx, camp.ty)) return;
+    const state = run?.camps?.[i], slots = state?.slots || [], alive = slots.filter(s => s.enemy && !s.enemy.dead).length;
+    const ready = slots.some(s => !s.enemy && (!s.readyAt || s.readyAt <= run.elapsed));
+    const pulse = alive ? .8 + Math.sin(t * 5 + camp.seed) * .2 : ready ? .42 + Math.sin(t * 2 + camp.seed) * .08 : .12;
+    const x = camp.x, y = camp.y, color = embers[camp.realmId] || '#e6c27a';
+    g.save(); g.globalAlpha = .9; g.fillStyle = 'rgba(12,9,12,.38)'; g.beginPath(); g.ellipse(x, y + 8, 48, 27, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(27,24,27,.85)'; g.lineWidth = 4;
+    for (let n = 0; n < 8; n++) { const a = n * Math.PI / 4; g.beginPath(); g.arc(x + Math.cos(a) * 29, y + 5 + Math.sin(a) * 18, 4, 0, Math.PI * 2); g.stroke(); }
+    g.strokeStyle = 'rgba(225,218,191,.68)'; g.lineWidth = 2;
+    for (const ox of [-14, 13]) { g.beginPath(); g.moveTo(x + ox - 4, y + 16); g.lineTo(x + ox + 4, y + 7); g.moveTo(x + ox + 4, y + 16); g.lineTo(x + ox - 4, y + 7); g.stroke(); }
+    g.globalCompositeOperation = 'lighter'; g.fillStyle = color; g.globalAlpha = pulse; g.beginPath(); g.arc(x, y + 3, 7 + pulse * 3, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; g.fillStyle = '#fff0a8'; g.beginPath(); g.arc(x, y + 3, 2.5, 0, Math.PI * 2); g.fill(); g.restore();
+  });
+}
+
 export function renderOpenWorld(game, g, cx, cy, z) {
   const D = game.dungeon, p = game.player;
   const left = Math.max(0, Math.floor(cx / TS) - 1), top = Math.max(0, Math.floor(cy / TS) - 1);
   const right = Math.min(D.W - 1, Math.ceil((cx + game.viewW) / TS) + 1), bottom = Math.min(D.H - 1, Math.ceil((cy + game.viewH) / TS) + 1);
   drawWorldChunks(g, D, left, top, right, bottom);
   drawWorldAnimations(g, D, game, left, top, right, bottom);
+  drawSurvivalCamps(g, D, game, left, top, right, bottom);
   drawWorldLighting(g, game, cx, cy);
   const inView = (x, y, margin = 50) => x > cx - margin && x < cx + game.viewW + margin && y > cy - margin && y < cy + game.viewH + margin;
   for (const d of game.drops) if (inView(d.x, d.y, 50)) drawGround(g, d, game.time);
   for (const z2 of game.zones) game.drawZone(g, z2);
+  game.drawHazards(g, 'ground');
   for (const tg of game.telegraphs) game.drawTelegraph(g, tg);
   const list = [];
   for (const e of game.enemies) if (!e.dead && inView(e.x, e.y, 60)) list.push({ y: e.y, entity: e });
+  for (const n of game.npcs || []) if (inView(n.x, n.y, 70)) list.push({ y: n.y, entity: n });
   list.push({ y: p.y, entity: p });
   const highProps = D.highPropsByChunk ? collectChunkProps(D.highPropsByChunk, D, left, top, right, bottom) : D.highProps || [];
   for (const prop of highProps) if (inView(prop.x + prop.width * .5, prop.sortY, Math.max(prop.width, prop.height))) list.push({ y: prop.sortY, prop });
   list.sort((a, b) => a.y - b.y);
   for (const item of list) { if (item.prop) drawTallProp(g, item.prop, game.time); else item.entity.draw(g); }
   for (const pr of game.projectiles) if (inView(pr.x, pr.y, 30)) game.drawProjectile(g, pr);
+  game.drawHazards(g, 'top');
   for (const f of game.effects) game.drawEffect(g, f);
   game.drawParticles(g, inView);
 }
@@ -399,23 +460,48 @@ function createMinimapCache(D) {
     const i = index * 4; pixels[i] = rgb[0]; pixels[i + 1] = rgb[1]; pixels[i + 2] = rgb[2]; pixels[i + 3] = 255;
   }
   baseCtx.putImageData(baseImage, 0, 0);
-  const exploredCanvas = document.createElement('canvas'); exploredCanvas.width = D.W; exploredCanvas.height = D.H;
-  const exploredCtx = exploredCanvas.getContext('2d'), exploredImage = exploredCtx.createImageData(D.W, D.H);
-  return { baseCanvas, baseImage, exploredCanvas, exploredCtx, exploredImage, exploredCount: 0 };
+  const savedCanvas = document.createElement('canvas'), provisionalCanvas = document.createElement('canvas');
+  savedCanvas.width = provisionalCanvas.width = D.W; savedCanvas.height = provisionalCanvas.height = D.H;
+  const savedCtx = savedCanvas.getContext('2d'), provisionalCtx = provisionalCanvas.getContext('2d');
+  const savedImage = savedCtx.createImageData(D.W, D.H), provisionalImage = provisionalCtx.createImageData(D.W, D.H);
+  return { baseCanvas, baseImage, savedCanvas, savedCtx, savedImage, provisionalCanvas, provisionalCtx, provisionalImage, exploredCount: 0, savedRevision: -1 };
 }
 
 function updateExplorationImage(D, cache) {
   const tiles = D.exploredTiles || [];
+  const base = cache.baseImage.data, saved = cache.savedImage.data, provisional = cache.provisionalImage.data;
+  if (cache.savedRevision !== (D.savedRevision || 0)) {
+    saved.fill(0); provisional.fill(0);
+    for (let index = 0; index < D.explored.length; index++) {
+      if (!D.explored[index]) continue;
+      const i = index * 4, x = index % D.W, y = Math.floor(index / D.W);
+      if (D.savedExplored && D.savedExplored[index]) {
+        saved[i] = Math.min(255, base[i] * .58 + 48); saved[i + 1] = Math.min(255, base[i + 1] * .78 + 45); saved[i + 2] = Math.min(255, base[i + 2] * .88 + 60); saved[i + 3] = 255;
+      } else {
+        const stripe = (x + y * 2) % 4 === 0;
+        provisional[i] = stripe ? 226 : 150; provisional[i + 1] = stripe ? 203 : 157; provisional[i + 2] = stripe ? 142 : 111; provisional[i + 3] = 230;
+      }
+    }
+    cache.savedCtx.putImageData(cache.savedImage, 0, 0); cache.provisionalCtx.putImageData(cache.provisionalImage, 0, 0);
+    cache.exploredCount = tiles.length; cache.savedRevision = D.savedRevision || 0; return;
+  }
   if (cache.exploredCount >= tiles.length) return;
   let minX = D.W, minY = D.H, maxX = -1, maxY = -1;
-  const base = cache.baseImage.data, explored = cache.exploredImage.data;
   for (let n = cache.exploredCount; n < tiles.length; n++) {
     const index = tiles[n], x = index % D.W, y = Math.floor(index / D.W), i = index * 4;
-    explored[i] = base[i]; explored[i + 1] = base[i + 1]; explored[i + 2] = base[i + 2]; explored[i + 3] = 255;
+    if (D.savedExplored && D.savedExplored[index]) {
+      saved[i] = Math.min(255, base[i] * .58 + 48); saved[i + 1] = Math.min(255, base[i + 1] * .78 + 45); saved[i + 2] = Math.min(255, base[i + 2] * .88 + 60); saved[i + 3] = 255;
+    } else {
+      const stripe = (x + y * 2) % 4 === 0;
+      provisional[i] = stripe ? 226 : 150; provisional[i + 1] = stripe ? 203 : 157; provisional[i + 2] = stripe ? 142 : 111; provisional[i + 3] = 230;
+    }
     minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
   }
   cache.exploredCount = tiles.length;
-  if (maxX >= minX) cache.exploredCtx.putImageData(cache.exploredImage, 0, 0, minX, minY, maxX - minX + 1, maxY - minY + 1);
+  if (maxX >= minX) {
+    cache.savedCtx.putImageData(cache.savedImage, 0, 0, minX, minY, maxX - minX + 1, maxY - minY + 1);
+    cache.provisionalCtx.putImageData(cache.provisionalImage, 0, 0, minX, minY, maxX - minX + 1, maxY - minY + 1);
+  }
 }
 
 export function drawWorldMinimap(g, size, game, big = false) {
@@ -426,7 +512,15 @@ export function drawWorldMinimap(g, size, game, big = false) {
   const sourceX = big ? 0 : clamp(Math.floor(px - span / 2), 0, D.W - span), sourceY = big ? 0 : clamp(Math.floor(py - span / 2), 0, D.H - span);
   g.clearRect(0, 0, size, size); g.fillStyle = '#080910'; g.fillRect(0, 0, size, size); g.imageSmoothingEnabled = false;
   const sourceW = big ? D.W : span, sourceH = big ? D.H : span, scale = big ? size / D.W : size / span;
-  g.drawImage(cache.exploredCanvas, sourceX, sourceY, sourceW, sourceH, 0, 0, sourceW * scale, sourceH * scale);
+  g.drawImage(cache.savedCanvas, sourceX, sourceY, sourceW, sourceH, 0, 0, sourceW * scale, sourceH * scale);
+  g.drawImage(cache.provisionalCanvas, sourceX, sourceY, sourceW, sourceH, 0, 0, sourceW * scale, sourceH * scale);
+  // Pontos de interesse só entram no mapa depois que o tile correspondente foi explorado.
+  const known = (tx, ty) => D.inb(tx, ty) && !!D.explored[D.idx(tx, ty)];
+  g.save(); g.globalAlpha = .95;
+  for (const lm of (D.landmarks || [])) if (known(lm.tx, lm.ty)) { const lx = (lm.tx - sourceX + .5) * scale, ly = (lm.ty - sourceY + .5) * scale; g.fillStyle = D.landmarkState?.has(lm.id) ? '#7fdfff' : '#fff0a6'; g.beginPath(); g.arc(lx, ly, Math.max(2, scale * 1.2), 0, Math.PI * 2); g.fill(); }
+  for (const sh of (D.sanctuaries || [])) if (known(Math.floor(sh.x / TS), Math.floor(sh.y / TS))) { const sx = (sh.x / TS - sourceX) * scale, sy = (sh.y / TS - sourceY) * scale; g.fillStyle = '#d89cff'; g.beginPath(); g.arc(sx, sy, Math.max(2, scale * 1), 0, Math.PI * 2); g.fill(); }
+  g.restore();
+  if (game.hideMapHero) return;
   const markerX = (px - sourceX) * scale, markerY = (py - sourceY) * scale;
   g.save(); g.beginPath(); g.rect(0, 0, size, size); g.clip(); g.fillStyle = '#fff'; g.beginPath(); g.arc(markerX, markerY, Math.max(2, scale * 0.8), 0, Math.PI * 2); g.fill();
   const camX = (game.cam?.x ?? p.x - game.viewW / 2) / TS, camY = (game.cam?.y ?? p.y - game.viewH / 2) / TS;

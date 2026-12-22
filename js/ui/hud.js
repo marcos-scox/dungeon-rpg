@@ -81,6 +81,8 @@ export const hudMethods = {
     if (p.buffs.fury > 0) buffs += `<span class="buff">Fúria ${Math.ceil(p.buffs.fury)}s</span>`;
     for (const [k, n] of [['bulwark', 'Defesa Absoluta'], ['regen', 'Regeneração'], ['elfstep', 'Passo Élfico'], ['stoneskin', 'Pele de Pedra'], ['nordic', 'Fúria Nórdica']]) if (p.buffs[k] > 0) buffs += `<span class="buff">${n} ${Math.ceil(p.buffs[k])}s</span>`;
     if (p.st.poison > 0) buffs += `<span class="buff poison">Envenenado</span>`;
+    if (p.st.ignite > 0 || p.st.burn > 0) buffs += `<span class="buff poison">Em chamas</span>`;
+    if (p.st.scorch > 0) buffs += `<span class="buff slow">Cura cortada</span>`;
     if (p.st.slow > 0) buffs += `<span class="buff slow">Lento</span>`;
     set('buffs', E.buffs, 'html', buffs);
     let alive = 0; for (const e of g.enemies) if (!e.dead) alive++;
@@ -88,11 +90,8 @@ export const hudMethods = {
     const survival = g.mode === 'survival' && g.survivalRun ? g.survivalRun : null;
     tog('survival-hud', E['survival-hud'], 'hidden', !survival);
     if (survival) {
-      const prep = survival.phase === 'preparation';
-      const intermission = survival.phase === 'intermission';
-      const phaseLabel = prep ? `Preparação · ${fmtTime(Math.ceil(survival.prepRemaining))}`
-        : intermission ? `Próxima onda ${survival.wave + 1} · ${fmtTime(Math.ceil(survival.intermissionRemaining))}`
-          : `${survival.championWave ? 'Campeões · ' : ''}Onda ${survival.wave} · ${survival.waveSpawned}/${survival.waveCount}`;
+      const phaseLabel = survival.activeCamps === 0 ? 'Explorando'
+        : `${survival.activeCamps} ${survival.activeCamps === 1 ? 'covil desperto' : 'covis despertos'}`;
       set('locfloor', $('loc-floor'), 'text', phaseLabel);
       set('survphase', E['survival-phase'], 'text', phaseLabel);
       set('survtime', E['survival-time'], 'text', fmtTime(Math.floor(survival.elapsed)));

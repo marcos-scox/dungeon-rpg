@@ -113,10 +113,10 @@ export const menuMethods = {
     $('scr-death').classList.remove('hidden');
   },
   showSurvivalResults(result) {
-    const g = this.g, r = result || g.lastSurvival || { elapsed: 0, wave: 0, kills: 0, score: 0, by: 'as trevas' };
+    const g = this.g, r = result || g.lastSurvival || { elapsed: 0, campsFound: 0, kills: 0, score: 0, by: 'as trevas' };
     this.hideScreens(); this.closeModal(true); this.hideHud();
     const record = r.record || g.progress.survival || { bestScore: 0, bestTime: 0, bestKills: 0, bestWave: 0, runs: 0 };
-    $('survival-result-info').innerHTML = `<p>Derrotado por <b style="color:#ff9a7a">${esc(r.by)}</b></p><div class="survival-results-grid"><div><span>Tempo total</span><b>${fmtTime(r.elapsed)}</b></div><div><span>Onda alcançada</span><b>${fmt(r.wave)}</b></div><div><span>Eliminações</span><b>${fmt(r.kills)}</b></div><div><span>Pontuação</span><b>${fmt(r.score)}</b></div></div><p class="survival-record-line">Recorde: <b>${fmt(record.bestScore)} pts</b> · ${fmt(record.bestWave)} ondas · ${fmt(record.bestKills)} eliminações · ${fmtTime(record.bestTime)}</p><p class="muted small">Ouro, expedição e progresso da masmorra pausada foram preservados.</p>`;
+    $('survival-result-info').innerHTML = `<p>Derrotado por <b style="color:#ff9a7a">${esc(r.by)}</b></p><div class="survival-results-grid"><div><span>Tempo total</span><b>${fmtTime(r.elapsed)}</b></div><div><span>Covis encontrados</span><b>${fmt(r.campsFound)}</b></div><div><span>Eliminações</span><b>${fmt(r.kills)}</b></div><div><span>Pontuação</span><b>${fmt(r.score)}</b></div></div><p class="survival-record-line">Recorde: <b>${fmt(record.bestScore)} pts</b> · ${fmt(record.bestKills)} eliminações · ${fmtTime(record.bestTime)}</p><p class="muted small">Ouro, expedição e progresso da masmorra pausada foram preservados.</p>`;
     $('scr-survival-results').classList.remove('hidden');
   },
   showVictory() {

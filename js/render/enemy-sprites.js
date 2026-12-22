@@ -2,6 +2,7 @@
  * Sprites dos inimigos e chefes desenhados em canvas.
  */
 import { shade } from '../core/utils.js';
+import { REALM_SPR } from './realm-sprites.js';
 import { FL, circ, ell, fs, ln, rrect, shadow, ss, tri } from './draw-utils.js';
 
 const REFERENCE = {
@@ -218,6 +219,8 @@ export const SPR = {
     fs(g, '#f5c35c'); circ(g, 11, -10, 1.5); fs(g, '#251c17'); circ(g, 11.5, -10, .7); ss(g, '#632c26', 2); ln(g, -5, 3, -7, 9 + step); ln(g, 6, 3, 8, 9 - step); g.restore();
   },
 };
+
+Object.assign(SPR, REALM_SPR);   // criaturas dos reinos (realm-sprites.js)
 
 const ELEMENTAL_PALETTES = {
   air: { core: '#c6f4ff', edge: '#49c9ed' },

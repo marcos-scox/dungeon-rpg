@@ -36,7 +36,7 @@ export const combatMethods = {
     if (o.burn) { e.st.burn = 3; e.st.burnDps = Math.max(e.st.burnDps, o.burn); }
     if (o.mark) e.st.mark = Math.max(e.st.mark, o.mark);
     if (!o.dot) {
-      const p = this.player; if (p.leech > 0 && !p.dead) p.hp = Math.min(p.maxHp, p.hp + d * p.leech);
+      const p = this.player; if (p.leech > 0 && !p.dead) p.hp = Math.min(p.maxHp, p.hp + d * p.leech * p.healMult);
       this.blood(e.x, e.y - 6, e.def.blood || '#8a1a1a', o.crit ? 8 : 4);
       this.sound.play(o.crit ? 'crit' : 'hit');
     }
@@ -46,10 +46,10 @@ export const combatMethods = {
     if (e.dead) return;
     e.dead = true; e.hp = 0;
     this.stats.kills++; if (e.elite) this.stats.elites++;
-    let survivalRealmDanger;
+    let survivalRealmDanger, realmId = null;
     if (this.mode === 'survival' && this.survivalRun && !this.survivalRun.ended) {
       const realm = this.dungeon?.isOpenWorld ? this.dungeon.realm(Math.floor(e.x / TS), Math.floor(e.y / TS)) : null;
-      survivalRealmDanger = realm ? realm.danger : 0;
+      survivalRealmDanger = realm ? realm.danger : 0; realmId = e.survivalRealmId || (realm ? realm.id : null);
       const multiplier = survivalRealmMultiplier(survivalRealmDanger);
       this.survivalRun.kills++;
       this.survivalRun.killScore = (this.survivalRun.killScore || 0) + Math.round(SURVIVAL_CONFIG.scorePerKill * multiplier);
@@ -61,8 +61,10 @@ export const combatMethods = {
     for (let i = 0; i < (e.isBoss ? 40 : 10); i++) this.particle(e.x + rand(-10, 10), e.y + rand(-14, 4), rand(-50, 50), rand(-90, -20), rand(0.5, 1.1), rand(2, 4.5), 'rgba(30,22,30,0.85)');
     this.particle(e.x, e.y - 10, 0, -45, 1.0, 5, '#bfe8ff');
     this.sound.play(e.isBoss ? 'bossDie' : 'enemyDie');
+    if (e.isRealmBoss) { this.defeatSurvivalGuardian(e); this.dropLoot(e.x, e.y, { danger: e.danger, realmDanger: survivalRealmDanger, realm: e.guardianRealm, kind: 'realmBoss', def: e.def }); return; }
     if (e.isBoss) { this.onBossDefeated(e); return; }
-    if (!e.noLoot) this.dropLoot(e.x, e.y, { danger: e.danger, realmDanger: survivalRealmDanger, kind: e.elite ? 'elite' : 'enemy', def: e.def });
+    if (!e.noLoot) this.dropLoot(e.x, e.y, { danger: e.danger, realmDanger: survivalRealmDanger, realm: realmId, kind: e.elite ? 'elite' : 'enemy', def: e.def, champion: !!e.champion, mini: !!e.mini });
+    if (e.onDeath) e.onDeath();   // poderes de reino ao morrer (ex.: o golem se parte em 5 golems pequenos)
     if (e.isGuardian) this.defeatSurvivalGuardian(e);
     if (!this.enemies.some(o => !o.dead && o.alerted)) this.save('combat');   // fim do combate
   },

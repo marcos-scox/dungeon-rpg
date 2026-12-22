@@ -22,7 +22,7 @@ export const rendererMethods = {
   // ------------------------------------------------------------ renderização
   render(dt) {
     const g = this.ctx;
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     if (!this.dungeon || (this.state !== 'play' && this.state !== 'dead')) { this.renderBackdrop(dt); return; }
     const D = this.dungeon, p = this.player, z = this.zoom * this.dpr, t = this.time;
     const live = this.state === 'play' && !this.paused && !this.modal;
@@ -57,12 +57,15 @@ export const rendererMethods = {
     for (const c of D.chests) if (inView(c.x, c.y, 30) && seen(c.x, c.y)) drawChest(g, c, t);
     for (const d of this.drops) if (inView(d.x, d.y, 70) && seen(d.x, d.y)) drawGround(g, d, t);
     for (const z2 of this.zones) this.drawZone(g, z2);
+    this.drawHazards(g, 'ground');
     for (const tg of this.telegraphs) this.drawTelegraph(g, tg);
     const list = [];
     for (const e of this.enemies) if (!e.dead && inView(e.x, e.y, 80) && D.isVisibleAt(e.x, e.y)) list.push(e);
+    if (this.npcs) for (const n of this.npcs) if (inView(n.x, n.y, 60) && D.isVisibleAt(n.x, n.y)) list.push(n);
     list.push(p); list.sort((a, b) => a.y - b.y);
     for (const e of list) e.draw(g);
     for (const pr of this.projectiles) if (inView(pr.x, pr.y, 30)) this.drawProjectile(g, pr);
+    this.drawHazards(g, 'top');
     for (const f of this.effects) this.drawEffect(g, f);
     this.drawParticles(g, inView);
     this.drawFog(g, x0, y0, x1, y1);
@@ -142,7 +145,7 @@ export const rendererMethods = {
     for (const tc of D.torches) if (D.explored[D.idx(tc.tx, tc.ty)]) add(tc.x, tc.y, 140 + Math.sin(t * 11 + tc.ph) * 6, D.isVisible(tc.tx, tc.ty) ? 0.85 : 0.35);
     if (D.portal) add(D.portal.x, D.portal.y, 160, 0.8);
     if (D.stairs && D.explored[D.idx(D.stairs.tx, D.stairs.ty)]) add(D.stairs.x, D.stairs.y, 70, 0.5);
-    for (const pr of this.projectiles) if (pr.kind === 'fireball' || pr.kind === 'efire' || pr.kind === 'arcane' || pr.kind === 'pierce' || pr.kind === 'snipe') add(pr.x, pr.y, pr.kind === 'fireball' ? 110 : 60, 0.6);
+    for (const pr of this.projectiles) if (pr.kind === 'fireball' || pr.kind === 'fireballE' || pr.kind === 'efire' || pr.kind === 'arcane' || pr.kind === 'pierce' || pr.kind === 'snipe') add(pr.x, pr.y, pr.kind === 'fireball' ? 110 : 60, 0.6);
     for (const f of this.effects) if (f.light) add(f.x || (f.pts && f.pts[1].x) || 0, f.y || (f.pts && f.pts[1].y) || 0, (f.r1 || f.r || 120) * 1.3, 0.8 * f.t / f.max);
     for (const e of this.enemies) if (e.isBoss && e.awake) add(e.x, e.y, 120, 0.4);
     for (const d of this.drops) if (d.item && d.item.rarity >= 3) add(d.x, d.y, 50, 0.5);
@@ -181,6 +184,17 @@ export const rendererMethods = {
       case 'venom': glow('#9aff4a', 12); g.fillStyle = '#d8ffb0'; circ(g, 0, 0, 4.2); break;
       case 'web': g.rotate(pr.spin || 0); g.strokeStyle = 'rgba(245,245,245,.9)'; g.lineWidth = 1.2; for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 4); ln(g, -10, 0, 10, 0); } g.beginPath(); g.arc(0, 0, 5, 0, TAU); g.stroke(); break;
       case 'rock': g.rotate(pr.spin || 0); g.fillStyle = '#6e5e4e'; circ(g, 0, 0, 6.5); g.fillStyle = '#8f7e6c'; circ(g, -1.5, -1.5, 3); break;
+      case 'fireballE': glow('#ff4a1a', 24); g.fillStyle = '#ff7a2a'; circ(g, 0, 0, 8.5); g.fillStyle = '#ffd36a'; circ(g, 0, 0, 5); g.fillStyle = '#fff6d0'; circ(g, -1, -1, 2.2); break;
+      case 'water': g.rotate(pr.a); glow('#5ee8e0', 9); g.fillStyle = 'rgba(150,250,240,.9)'; g.beginPath(); g.ellipse(0, 0, 6.5, 3.2, 0, 0, TAU); g.fill(); g.fillStyle = '#ffffff'; circ(g, 1.5, -0.8, 1.1); break;
+      case 'bubble': glow('#7ff5e0', 12); g.strokeStyle = 'rgba(200,255,250,.95)'; g.lineWidth = 1.6; g.beginPath(); g.arc(0, 0, pr.r, 0, TAU); g.stroke(); g.fillStyle = 'rgba(120,230,220,.25)'; g.fill(); g.fillStyle = '#ffffff'; circ(g, -pr.r * 0.35, -pr.r * 0.35, 1.6); break;
+      case 'airball': {
+        glow('#e8fbff', pr.r * 1.6); g.rotate(pr.spin || 0);
+        g.fillStyle = 'rgba(220,248,255,.35)'; circ(g, 0, 0, pr.r);
+        g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2;
+        for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(0, 0, pr.r * (0.4 + i * 0.25), i * 2, i * 2 + 3.6); g.stroke(); }
+        break;
+      }
+      case 'windblade': g.rotate(pr.a); glow('#c8f0ff', 11); g.strokeStyle = 'rgba(235,252,255,.95)'; g.lineWidth = 2.4; g.beginPath(); g.arc(-4, 0, 8, -1.1, 1.1); g.stroke(); break;
       default: g.fillStyle = '#fff'; circ(g, 0, 0, pr.r);
     }
     g.restore();
@@ -213,7 +227,7 @@ export const rendererMethods = {
         path(); g.strokeStyle = `rgba(240,250,255,${k})`; g.lineWidth = 2; g.stroke();
         g.restore(); break;
       }
-      case 'ghost': { g.save(); g.globalAlpha = 0.3 * k; g.translate(f.x, f.y); drawHero(g, f.cls, { t: 0, aim: f.aim, swing: -1, race: f.race }); g.restore(); break; }
+      case 'ghost': { g.save(); g.globalAlpha = 0.3 * k; g.translate(f.x, f.y); drawHero(g, f.cls, { t: 0, aim: f.aim, swing: -1, race: f.race, look: f.look, weapon: f.weapon === undefined ? null : f.weapon }); g.restore(); break; }
       case 'spawn': { g.save(); g.translate(f.x, f.y); g.rotate((1 - k) * 6); g.strokeStyle = rgba(f.color, 0.8 * k); g.lineWidth = 3; g.beginPath(); g.ellipse(0, 0, 22 * (1.2 - k * 0.6), 10 * (1.2 - k * 0.6), 0, 0, TAU); g.stroke(); g.restore(); break; }
       case 'fallArrow': { const off = 46 * k; g.save(); g.translate(f.x + off * 0.4, f.y - off); g.strokeStyle = '#e8dfc4'; g.lineWidth = 1.6; ln(g, 0, -12, 0, 0); g.fillStyle = '#c7ccd4'; tri(g, -2.5, 0, 2.5, 0, 0, 5); g.restore(); if (k < 0.2) { g.fillStyle = 'rgba(200,190,160,.5)'; circ(g, f.x, f.y, 3); } break; }
     }

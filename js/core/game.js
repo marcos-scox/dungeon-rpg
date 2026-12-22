@@ -21,9 +21,11 @@ import { sanitizeSettings } from '../persistence/validation.js';
 import { progressionMethods } from '../progression/achievements.js';
 import { atlasRenderMethods } from '../render/atlas-render.js';
 import { effectMethods } from '../render/effects.js';
+import { hazardMethods } from '../combat/hazards.js';
 import { rendererMethods } from '../render/renderer.js';
 import { UI } from '../ui/ui.js';
 import { survivalMethods } from '../world/survival.js';
+import { npcMethods } from '../world/npcs.js';
 
 export class Game {
   constructor() {
@@ -62,10 +64,12 @@ export class Game {
     else this.ui.showClassSelect(true);
   }
   applySettings(s) { s = sanitizeSettings(s); this.sound.setSfx(s.sfx); this.sound.setMusic(s.music); this.ui.updateSoundLabels(); }
-  clearWorld() { this.enemies = []; this.projectiles = []; this.effects = []; this.particles = []; this.texts = []; this.drops = []; this.telegraphs = []; this.zones = []; }
+  clearWorld() { this.enemies = []; this.projectiles = []; this.effects = []; this.particles = []; this.texts = []; this.drops = []; this.telegraphs = []; this.zones = []; this.hazards = []; this.npcs = []; }
   saveSettings() { this.save('settings', true); }
   resize() {
-    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    // O mundo aberto tem muitos detalhes; em telas HiDPI a resolução nativa
+    // deixa o Canvas pesado sem melhorar perceptivelmente a jogabilidade.
+    this.dpr = Math.min(1.5, window.devicePixelRatio || 1);
     const w = window.innerWidth, h = window.innerHeight;
     this.cssW = w; this.cssH = h;
     this.cv.width = Math.round(w * this.dpr); this.cv.height = Math.round(h * this.dpr);
@@ -73,14 +77,23 @@ export class Game {
     this.viewW = w / this.zoom; this.viewH = h / this.zoom;
     this.light.width = Math.ceil(this.cv.width / 2); this.light.height = Math.ceil(this.cv.height / 2);
   }
+  // Um erro em um sistema nunca pode parar o jogo: o próximo quadro é agendado antes de tudo
+  // e cada etapa roda isolada. O erro vai para o console uma vez por mensagem.
+  guard(step, fn) {
+    try { fn(); } catch (err) {
+      const key = step + ': ' + (err && err.message);
+      if (!this.loopErrors) this.loopErrors = new Set();
+      if (!this.loopErrors.has(key)) { this.loopErrors.add(key); console.error('[Crônicas de Umbra] erro em ' + step, err); }
+    }
+  }
   loop(now) {
+    requestAnimationFrame(t => this.loop(t));
     let dt = (now - this.last) / 1000; this.last = now;
     if (!(dt > 0)) dt = 0; dt = Math.min(dt, 0.05);
     this.realTime += dt;
-    if (this.state === 'play' && !this.paused && !this.modal && !this.transitioning) { this.time += dt; this.stats.time += dt; this.update(dt); }
-    this.render(dt);
-    this.ui.update(dt);
-    requestAnimationFrame(t => this.loop(t));
+    if (this.state === 'play' && !this.paused && !this.modal && !this.transitioning) { this.time += dt; this.stats.time += dt; this.guard('update', () => this.update(dt)); }
+    this.guard('render', () => this.render(dt));
+    this.guard('interface', () => this.ui.update(dt));
   }
   transition(fn) {
     if (this.transitioning) return;
@@ -100,6 +113,7 @@ export class Game {
     if (ui.helpOpen) { if (c === 'Escape' || c === 'KeyH') ui.hideHelp(); return; }
     if (this.state === 'play') {
       if (this.player.dead) return;
+      if (this.modal === 'npc') { ui.npcKey(c); return; }
       if (c === 'Escape' || c === 'KeyP') { if (this.modal) ui.closeModal(); else this.togglePause(); return; }
       if (this.paused) return;
       if (c === 'KeyI') { ui.toggleModal('inv'); return; }
@@ -128,12 +142,13 @@ export class Game {
     const p = this.player, D = this.dungeon;
     if (this.realmTransition) { this.realmTransition.t -= dt; if (this.realmTransition.t <= 0) this.realmTransition = null; }
     if (p.dead) { this.deathT -= dt; if (this.deathT <= 0) { if (this.mode === 'survival') this.finishSurvival(); else this.showDeath(); return; } }
-    else p.update(dt);
+    else { this.freePlayer(); p.update(dt); }
     if (this.state !== 'play' || this.dungeon !== D) return;
     const tx = Math.floor(p.x / TS), ty = Math.floor(p.y / TS);
     if (tx !== this.ptx || ty !== this.pty || this.fovDirty) { this.ptx = tx; this.pty = ty; this.fovDirty = false; D.computeFOV(p.x, p.y, 8.6); D.computeFlow(tx, ty); }
     if (this.mode === 'survival' && !p.dead) this.updateSurvival(dt);
     if (!p.dead) this.openDoorsNear(p);
+    this.updateNpcs(dt);
     for (const e of this.enemies) {
       e.active = e.isBoss || e.alerted || (Math.abs(e.x - p.x) < 1100 && Math.abs(e.y - p.y) < 1100);
       if (!e.active || e.dead) continue;
@@ -146,6 +161,7 @@ export class Game {
     this.updateEffects(dt);
     this.updateTelegraphs(dt);
     this.updateZones(dt);
+    this.updateHazards(dt);
     this.updateParticles(dt);
     this.updateDrops(dt);
     if (this.enemies.some(e => e.dead)) this.enemies = this.enemies.filter(e => !e.dead);
@@ -167,4 +183,4 @@ export class Game {
 }
 
 // cada sistema acrescenta seus métodos à classe (ver docs/DEVELOPMENT.md)
-mixin(Game, gameSaveMethods, explorationMethods, progressionMethods, sessionMethods, survivalMethods, combatMethods, lootMethods, physicsMethods, damageMethods, projectileMethods, effectMethods, rendererMethods, marketMethods, atlasRenderMethods);
+mixin(Game, gameSaveMethods, explorationMethods, progressionMethods, sessionMethods, survivalMethods, combatMethods, lootMethods, physicsMethods, damageMethods, projectileMethods, effectMethods, hazardMethods, rendererMethods, marketMethods, atlasRenderMethods, npcMethods);

@@ -4,6 +4,9 @@
 import { TAU, angDiff, chance, dist, rand, rgba } from '../core/utils.js';
 import { circ, ell, ln, setFlash } from '../render/draw-utils.js';
 import { drawElementalVariant, SPR } from '../render/enemy-sprites.js';
+import { mixin } from '../core/mixin.js';
+import { realmPowerMethods } from './realm-powers.js';
+import { SURVIVAL_CONFIG } from '../world/world-data.js';
 
 export const ENEMIES = {
   goblin: { id: 'goblin', name: 'Goblin', eliteName: 'Goblin Campeão', sprite: 'goblin', hp: 26, dmg: 6, speed: 118, armor: 2, xp: 9, gold: [2, 7], r: 10, h: 24, range: 26, atkCd: 0.95, windup: 0.24, aggro: 270, ai: 'melee', blood: '#8a2a1a' },
@@ -14,10 +17,19 @@ export const ENEMIES = {
   knight: { id: 'knight', name: 'Cavaleiro Amaldiçoado', eliteName: 'Cavaleiro Campeão', sprite: 'knight', hp: 115, dmg: 16, speed: 90, armor: 14, xp: 40, gold: [8, 18], r: 15, h: 38, range: 48, atkCd: 1.5, windup: 0.5, aggro: 290, ai: 'knight', heavy: true, blood: '#b06bff' },
 };
 
+// Crítico dos monstros: chance-base + bônus de Campeão, Chefe e perigo; multiplica o dano final.
+export const ENEMY_CRIT = { base: 0.12, elite: 0.08, champion: 0.07, boss: 0.06, perDanger: 0.008, max: 0.38, mult: 1.6, bossMult: 1.5 };
+
+export function enemyCritChance(e) {
+  if (!e) return ENEMY_CRIT.base;
+  const c = ENEMY_CRIT.base + (e.elite ? ENEMY_CRIT.elite : 0) + (e.champion ? ENEMY_CRIT.champion : 0) + (e.isBoss ? ENEMY_CRIT.boss : 0) + Math.max(0, (e.danger || 1) - 1) * ENEMY_CRIT.perDanger;
+  return Math.min(ENEMY_CRIT.max, c);
+}
+
 export class Enemy {
   constructor(game, type, x, y, danger, elite, elementalVariant = null) {
     const D = typeof type === 'string' ? ENEMIES[type] : type;
-    this.g = game; this.def = D; this.type = D.id; this.isBoss = !!D.boss; this.element = elementalVariant;
+    this.g = game; this.def = D; this.type = D.id; this.isBoss = !!D.boss; this.isEnemy = true; this.lavaImmune = elementalVariant === 'fire'; this.element = elementalVariant;
     this.x = x; this.y = y; this.danger = danger; this.elite = !!elite;
     const hm = 1 + 0.35 * (danger - 1), dm = 1 + 0.2 * (danger - 1);
     this.maxHp = Math.round(D.hp * hm * (elite ? 2.6 : 1)); this.hp = this.maxHp;
@@ -35,6 +47,7 @@ export class Enemy {
     this.blinkCd = 2; this.chargeCd = rand(2, 4);
   }
   get stunned() { return this.st.stun > 0 || this.st.freeze > 0; }
+  get critChance() { return enemyCritChance(this); }
   tickStatus(dt) {
     const g = this.g;
     this.anim += dt; this.moving = false;
@@ -53,6 +66,13 @@ export class Enemy {
       const f = Math.max(0, 1 - dt * 8); this.kb.x *= f; this.kb.y *= f;
       if (this.isBoss) this.clampRoom();
     }
+    const D = this.g.dungeon;
+    if (D?.isOpenWorld && !this.isBoss && !this.isGuardian && !this.lavaImmune && D.isLavaAt(this.x, this.y)) {
+      const damage = this.maxHp * SURVIVAL_CONFIG.lavaDamagePctPerSecond * dt;
+      this.hp -= damage; this.lavaFeedback = (this.lavaFeedback || 0) + dt; this.lavaFeedbackDamage = (this.lavaFeedbackDamage || 0) + damage;
+      if (this.lavaFeedback >= 0.5) { this.lavaFeedback -= 0.5; this.g.addText(this.x, this.y - 24, '-' + Math.max(1, Math.round(this.lavaFeedbackDamage)), '#ff9a3a', 11); this.lavaFeedbackDamage = 0; }
+      if (this.hp <= 0) { this.dead = true; return false; }
+    }
     return true;
   }
   update(dt) {
@@ -60,16 +80,17 @@ export class Enemy {
     if (!this.tickStatus(dt)) return;
     if (this.isBoss) { this.bossUpdate(dt); return; }
     const g = this.g, p = g.player;
-    if (this.stunned) { this.windT = 0; this.leap = null; this.charge = null; this.chargeWind = 0; return; }
+    if (this.stunned) { this.windT = 0; this.leap = null; this.charge = null; this.chargeWind = 0; this.cancelCast(); return; }
     const d = dist(this.x, this.y, p.x, p.y);
     if (!this.alerted) {
       if (!p.dead && d < this.def.aggro && g.dungeon.los(this.x, this.y, p.x, p.y)) this.alert();
       else { this.wander(dt); return; }
     }
     if (p.dead) { this.wander(dt); return; }
-    if (d > this.def.aggro * 3.2) { this.alerted = false; return; }
+    if (d > this.def.aggro * 3.2) { this.alerted = false; this.cancelCast(); return; }
     const spd = this.speed * (this.st.slow > 0 ? 0.5 : 1);
     this.atkT -= dt;
+    if ((this.kit || this.cast) && this.kitUpdate(dt, d, p)) return;   // poderes dos reinos (realm-powers.js)
     this['ai_' + this.def.ai](dt, d, spd, p);
   }
   alert() {
@@ -132,7 +153,7 @@ export class Enemy {
       this.windT -= dt; this.facePlayer(p);
       if (this.windT <= 0 && los) {
         const t = d / this.def.proj * 0.6, a = Math.atan2(p.y + (p.moving ? Math.sin(p.moveA) * p.speed * t : 0) - this.y, p.x + (p.moving ? Math.cos(p.moveA) * p.speed * t : 0) - this.x);
-        g.enemyShot(this.x, this.y - 4, a, this.def.proj, this.dmg, 'arrowE'); g.sound.play('arrow');
+        g.enemyShot(this.x, this.y - 4, a, this.def.proj, this.dmg, this.shotKind || 'arrowE', { src: this, r: this.shotKind === 'rock' ? 7 : 6 }); g.sound.play('arrow');
       }
       return;
     }
@@ -198,7 +219,7 @@ export class Enemy {
     this.blinkCd -= dt;
     if (this.windT > 0) {
       this.windT -= dt; this.facePlayer(p);
-      if (this.windT <= 0 && los) { const a = Math.atan2(p.y - this.y, p.x - this.x); for (let k = -1; k <= 1; k++) g.enemyShot(this.x, this.y - 6, a + k * 0.24, this.def.proj, this.dmg, 'efire'); g.sound.play('fire'); }
+      if (this.windT <= 0 && los) { const a = Math.atan2(p.y - this.y, p.x - this.x); for (let k = -1; k <= 1; k++) g.enemyShot(this.x, this.y - 6, a + k * 0.24, this.def.proj, this.dmg, this.shotKind || 'efire', { src: this }); g.sound.play(this.shotKind && this.shotKind !== 'efire' ? 'eshot' : 'fire'); }
       return;
     }
     if (d < 120 && this.blinkCd <= 0) {
@@ -220,7 +241,7 @@ export class Enemy {
     if (this.isBoss) { const p = 0.6 + Math.sin(t * 3) * 0.2; const gr = g.createRadialGradient(0, 0, 4, 0, 0, this.r * 2.4); gr.addColorStop(0, rgba(D.aura, 0.32 * p)); gr.addColorStop(1, rgba(D.aura, 0)); g.fillStyle = gr; circ(g, 0, 0, this.r * 2.4); }
     g.scale(this.scale, this.scale);
     setFlash(this.flash > 0);
-    SPR[D.sprite](g, this, t);
+    (SPR[D.sprite] || SPR[this.type] || SPR.goblin)(g, this, t);   // um sprite ausente nunca pode parar o jogo
     if (this.element) drawElementalVariant(g, this, t);
     setFlash(false);
     if (this.st.mark > 0) { g.strokeStyle = `rgba(255,210,74,${0.6 + Math.sin(t * 8) * 0.25})`; g.lineWidth = 1.5; const y0 = -D.h * this.scale - 10; g.beginPath(); g.arc(0, y0, 5, 0, TAU); g.stroke(); ln(g, -8, y0, -3, y0); ln(g, 3, y0, 8, y0); ln(g, 0, y0 - 8, 0, y0 - 3); ln(g, 0, y0 + 3, 0, y0 + 8); }
@@ -237,3 +258,6 @@ export class Enemy {
     if (this.alertFx > 0) { g.font = 'bold 16px Georgia,serif'; g.textAlign = 'center'; g.fillStyle = '#ff4a3a'; g.strokeStyle = '#000'; g.lineWidth = 3; g.strokeText('!', this.x, top - 6 - (0.7 - this.alertFx) * 10); g.fillText('!', this.x, top - 6 - (0.7 - this.alertFx) * 10); }
   }
 }
+
+// poderes dos reinos do mapa aberto (ver combat/realm-powers.js)
+mixin(Enemy, realmPowerMethods);

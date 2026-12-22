@@ -11,8 +11,9 @@ import { generateMarket } from '../economy/shop-generator.js';
 import { makeConsumable, makeEquipment } from '../inventory/items.js';
 import { newCharId } from '../persistence/save-format.js';
 import { OpenWorld } from '../world/world.js';
-import { SURVIVAL_CONFIG } from '../world/world-data.js';
+import { SURVIVAL_CONFIG, WORLD_LAYOUT_VERSION } from '../world/world-data.js';
 import { TS } from '../dungeon/tiles.js';
+import { newSurvivalRun } from '../world/survival.js';
 
 // métodos de Game definidos neste módulo (instalados na classe com mixin())
 export const sessionMethods = {
@@ -50,7 +51,7 @@ export const sessionMethods = {
   enterCamp() {
     this.syncDiscovery();
     this.state = 'camp'; this.mode = null; this.paused = false; this.modal = null; this.dungeon = null; this.clearWorld();
-    const p = this.player; p.dead = false; p.hp = p.maxHp; p.mp = p.maxMp; p.st.poison = 0; p.st.slow = 0; p.dash = p.dodge = null;
+    const p = this.player; p.dead = false; p.hp = p.maxHp; p.mp = p.maxMp; p.clearStatus(); p.dash = p.dodge = null;
     if (!this.market) { this.market = generateMarket(p); this.marketPerf = performance.now(); }
     this.input.releaseAll();
     this.ui.showCamp(); this.save('camp', true);
@@ -65,18 +66,28 @@ export const sessionMethods = {
     // A Sobrevivência é uma atividade paralela: preserve a expedição pausada para retomá-la depois.
     this.clearWorld();
     this.mode = 'survival'; this.danger = 0;
-    this.dungeon = new OpenWorld(); this.def = { name: 'Encruzilhada dos Exilados', endless: true, floors: 0 };
-    this.player.dead = false; this.player.hp = this.player.maxHp; this.player.mp = this.player.maxMp;
+    this.dungeon = new OpenWorld(this.worldSeed); this.def = { name: 'Encruzilhada dos Exilados', endless: true, floors: 0 };
+    const savedMap = this.atlas && this.atlas['survival:world'];
+    const restored = this.dungeon.loadSavedExploration(savedMap);
+    if (savedMap && !restored) {
+      this.atlas['survival:world'] = { key: 'survival:world', worldSeed: this.dungeon.seed, layoutVersion: WORLD_LAYOUT_VERSION, packBits: this.dungeon.savedExplorationEntry().packBits, landmarks: [] };
+      this.atlasDirty.add('survival:world');
+      this.toast('O mundo mudou; o mapa salvo foi reiniciado', 'warn');
+      this.save('survival-map-reset', true);
+    }
+    this.player.dead = false; this.player.hp = this.player.maxHp; this.player.mp = this.player.maxMp; this.player.clearStatus();
+    this.player.st.burn = this.player.st.burnFeedback = this.player.st.burnTextDamage = this.player.st.burnSound = this.player.st.burnParticles = 0;
     this.player.x = this.dungeon.start.x; this.player.y = this.dungeon.start.y; this.player.aim = 0;
     const startTx = Math.floor(this.player.x / TS), startTy = Math.floor(this.player.y / TS);
-    this.survivalRun = { elapsed: 0, activeElapsed: 0, phase: 'preparation', prepRemaining: SURVIVAL_CONFIG.prepSeconds, wave: 0, waveCount: 0, waveSpawned: 0, phaseRemaining: 0, intermissionRemaining: 0, kills: 0, killScore: 0, score: 0, spawnTimer: 0, spawned: 0, ended: false, currentRealmId: this.dungeon.realmAt(startTx, startTy), guardiansDefeated: {}, sanctuaries: {} };
+    this.survivalRun = newSurvivalRun(this.dungeon, this.dungeon.realmAt(startTx, startTy));
     this.survivalGuardian = null; this.realmTransition = null;
     this.lastSurvival = null; this.deathT = 0; this.killedBy = null;
     this.ptx = -1; this.pty = -1; this.fovDirty = true;
+    this.setupSurvivalNpcs();
     this.state = 'play'; this.paused = false; this.modal = null;
     this.cam.x = this.player.x - this.viewW / 2; this.cam.y = this.player.y - this.viewH / 2;
     this.dungeon.computeFOV(this.player.x, this.player.y); this.dungeon.computeFlow(Math.floor(this.player.x / TS), Math.floor(this.player.y / TS));
-    this.ui.showGame(); this.toast('A Encruzilhada está silenciosa. Explore livremente — as ondas serão ativadas em breve.', 'good');
+    this.ui.showGame(); this.toast('A Encruzilhada é segura. Os monstros despertam quando você se aproxima dos covis espalhados pelos reinos.', 'good');
     this.save('survival-start', true); return true;
   },
   resumeRun() { if (this.run) this.transition(() => this.loadFloor()); },
