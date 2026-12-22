@@ -32,3 +32,4 @@ cronicas-de-umbra_*.json
 # Variáveis de ambiente
 .env
 .env.*
+__pycache__/

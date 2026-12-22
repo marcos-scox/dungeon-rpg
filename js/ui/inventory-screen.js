@@ -45,6 +45,8 @@ export const inventoryScreenMethods = {
     this.renderDetail();
   },
   renderInventory() {
+    const hero = this.g.player;   // a arma equipada aparece na hora nos retratos
+    if (hero) for (const id of ['portrait', 'camp-portrait']) if ($(id)) this.drawPortrait($(id), hero.cls, 0, hero.race, hero.look, hero.weapon);
     const g = this.g, p = g.player; if (!p) return;
     $('inv-gold').textContent = fmt(p.gold);
     document.querySelectorAll('.eslot').forEach(el => {

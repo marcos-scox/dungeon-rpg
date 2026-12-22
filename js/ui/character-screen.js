@@ -7,7 +7,7 @@ import { SKILLS } from '../character/skills.js';
 import { $, esc, fmt, fmtTime } from '../core/utils.js';
 import { ACHIEVEMENTS, QUESTS } from '../progression/achievements.js';
 import { heroParts, normalizeLook, partMap } from '../render/hero-colors.js';
-import { heroFrame } from '../render/hero-sprite.js';
+import { drawHero, heroFrame } from '../render/hero-sprite.js';
 import { paintIcon } from './icons.js';
 import { dmgRange } from './inventory-screen.js';
 
@@ -17,6 +17,11 @@ const PALETTES = {
   skin: [['#fbe0cc', 'Porcelana'], ['#f0c29b', 'Clara'], ['#d99c6c', 'Dourada'], ['#b5774a', 'Morena'], ['#8a5533', 'Marrom'], ['#5d3822', 'Escura'], ['#a8c94a', 'Verde-troll'], ['#5f9a4a', 'Verde-musgo'], ['#7fa8c9', 'Azul-gelo'], ['#9a86c4', 'Violeta'], ['#c25a48', 'Rubra'], ['#a9adb5', 'Cinza']],
   cloth: [['#26242c', 'Preto'], ['#6b6f7a', 'Aço'], ['#c9ced8', 'Prata'], ['#f3eee0', 'Marfim'], ['#a51f2d', 'Carmesim'], ['#e0672a', 'Brasa'], ['#dca62e', 'Ouro'], ['#7a5230', 'Couro'], ['#3d7a3a', 'Floresta'], ['#1f9a86', 'Esmeralda'], ['#58b6e6', 'Gelo'], ['#2c4fb8', 'Real'], ['#7436b0', 'Arcano'], ['#d9468c', 'Rosa']],
 };
+
+// giro da prévia: [quadro da folha, espelhado]
+const TURNS = [[0, false], [3, false], [2, false], [3, true]];
+// enquadramento da prévia: sobra espaço em volta para armas longas
+const FIT = 0.82, viewOf = cv => { const s = cv.height * FIT / 82; return { s, x: (cv.width - 76 * s) / 2, y: cv.height * 0.97 - 82 * s }; };
 
 // métodos de UI definidos neste módulo (instalados na classe com mixin())
 export const characterScreenMethods = {
@@ -91,7 +96,6 @@ export const characterScreenMethods = {
   bindLook() {
     if (this.lookBound) return; this.lookBound = true; this.lookFrame = 0;
     const turn = d => { this.lookFrame = (this.lookFrame + d + 4) % 4; this.g.sound.play('click'); this.drawLookPreview(); };
-    // a arte está na ordem frente, esquerda, costas, direita
     $('look-left').addEventListener('click', () => turn(1)); $('look-right').addEventListener('click', () => turn(-1));
     $('look-original').addEventListener('click', () => this.setLookColor(this.lookPart, null));
     $('look-reset').addEventListener('click', () => this.setLookParts({}));
@@ -104,8 +108,8 @@ export const characterScreenMethods = {
       this.setLookParts(parts);
     });
     $('look-preview').addEventListener('click', e => {
-      const p = this.g.player, cv = e.currentTarget, r = cv.getBoundingClientRect(), f = p && heroFrame(p.race, p.cls, p.look, this.lookFrame); if (!f) return;
-      const px = Math.floor((e.clientX - r.left) / r.width * f.w), py = Math.floor((e.clientY - r.top) / r.height * f.h), map = partMap(f.key);
+      const p = this.g.player, cv = e.currentTarget, r = cv.getBoundingClientRect(), [frame, mirror] = TURNS[this.lookFrame], f = p && heroFrame(p.race, p.cls, p.look, frame); if (!f) return;
+      const v = viewOf(cv), sx = Math.floor(((e.clientX - r.left) / r.width * cv.width - v.x) / v.s), px = mirror ? f.w - 1 - sx : sx, py = Math.floor(((e.clientY - r.top) / r.height * cv.height - v.y) / v.s), map = partMap(f.key);
       let best = 0, bd = 1e9;   // a peça mais próxima do toque (o dedo cobre vários pixels)
       for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const x = px + dx, y = py + dy; if (x < 0 || y < 0 || x >= f.w || y >= f.h) continue; const n = map[y * f.sheetW + f.x + x], d = dx * dx + dy * dy; if (n && d < bd) { bd = d; best = n; } }
       const hit = heroParts(p.race, p.cls).find(q => q.n === best); if (hit) this.selectLookPart(hit.id);
@@ -125,14 +129,16 @@ export const characterScreenMethods = {
     g.save('character', true);
   },
   drawLookPreview() {
-    const p = this.g.player, cv = $('look-preview'), f = p && heroFrame(p.race, p.cls, p.look, this.lookFrame || 0); if (!f) { clearTimeout(this.lookWait); this.lookWait = setTimeout(() => { if (this.g.modal === 'char') this.drawLookPreview(); }, 120); return; }
-    const g = cv.getContext('2d'), s = cv.width / f.w; g.clearRect(0, 0, cv.width, cv.height); g.imageSmoothingEnabled = false;
-    g.drawImage(f.image, f.x, 0, f.w, f.h, 0, 0, cv.width, f.h * s);
+    const p = this.g.player, cv = $('look-preview'), [frame, mirror] = TURNS[this.lookFrame || 0], f = p && heroFrame(p.race, p.cls, p.look, frame); if (!f) { clearTimeout(this.lookWait); this.lookWait = setTimeout(() => { if (this.g.modal === 'char') this.drawLookPreview(); }, 120); return; }
+    const g = cv.getContext('2d'), v = viewOf(cv), z = v.s * 82 / 48;   // drawHero desenha o quadro com 48 de altura, a partir de y = -36
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+    g.setTransform(z, 0, 0, z, cv.width / 2, v.y + 36 * z); drawHero(g, p.cls, { t: 0, aim: 0, swing: -1, race: p.race, look: p.look, weapon: p.weapon, frame, mirror, noShadow: true });
+    g.setTransform(mirror ? -v.s : v.s, 0, 0, v.s, mirror ? cv.width - v.x : v.x, v.y);
     // a peça escolhida pisca uma vez para mostrar o que será pintado
     const k = 1 - (performance.now() - (this.lookFlash || -1e9)) / 550; if (k <= 0) return;
     const n = (heroParts(p.race, p.cls).find(q => q.id === this.lookPart) || {}).n, map = partMap(f.key);
     g.fillStyle = `rgba(255,240,190,${(k * 0.75).toFixed(2)})`;
-    for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) if (map[y * f.sheetW + f.x + x] === n) g.fillRect(x * s, y * s, s, s);
+    for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) if (map[y * f.sheetW + f.x + x] === n) g.fillRect(x, y, 1, 1);
     cancelAnimationFrame(this.lookRaf); this.lookRaf = requestAnimationFrame(() => this.drawLookPreview());
   },
   beginNameEdit() {

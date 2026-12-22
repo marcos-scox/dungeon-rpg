@@ -7,7 +7,7 @@
 import { shadow } from './draw-utils.js';
 import { drawHero as drawHeroProcedural } from './hero-sprite-procedural.js';
 import { recolorSheet } from './hero-colors.js';
-import { DEFAULT_WEAPON, WEAPON_POSES, drawHeldWeapon } from './hero-weapon.js';
+import { DEFAULT_WEAPON, drawHeldWeapon } from './hero-weapon.js';
 
 const COLS = 4;
 const GENERATED = {
@@ -39,7 +39,7 @@ function getSheet(race, cls) {
     const image = new Image();
     entry = { image, ready: false, failed: false, listeners: [] };
     image.decoding = 'async';
-    image.onload = () => { entry.ready = true; entry.boxes = frameBoxes(image); entry.listeners.splice(0).forEach(fn => fn(entry)); };
+    image.onload = () => { entry.ready = true; entry.listeners.splice(0).forEach(fn => fn(entry)); };
     image.onerror = () => { entry.failed = true; entry.listeners.splice(0).forEach(fn => fn(entry)); };
     image.src = src;
     cache.set(key, entry);
@@ -65,24 +65,8 @@ export function preloadHeroSprites(onReady) {
 function directionFrame(aim = 0) {
   const a = ((aim % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
   const x = Math.cos(a), y = Math.sin(a);
-  if (Math.abs(x) > Math.abs(y)) return x < 0 ? 1 : 3;
+  if (Math.abs(x) > Math.abs(y)) return 3;   // para a esquerda, o perfil direito é espelhado (o quadro 1 também olha para a direita)
   return y < 0 ? 2 : 0;
-}
-
-// Caixa visível (pixels opacos) de cada um dos quatro quadros, usada para posicionar a arma na mão.
-function frameBoxes(image) {
-  const w = image.naturalWidth, h = image.naturalHeight, fw = Math.floor(w / COLS), boxes = [];
-  try {
-    const c = document.createElement('canvas'); c.width = w; c.height = h;
-    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(image, 0, 0);
-    const d = x.getImageData(0, 0, w, h).data;
-    for (let f = 0; f < COLS; f++) {
-      let x0 = fw, y0 = h, x1 = 0, y1 = 0;
-      for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < fw; xx++) if (d[(yy * w + f * fw + xx) * 4 + 3] > 40) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
-      boxes.push(x1 > x0 ? { x0, y0, x1: x1 + 1, y1: y1 + 1 } : { x0: 0, y0: 0, x1: fw, y1: h });
-    }
-  } catch (e) { for (let f = 0; f < COLS; f++) boxes.push({ x0: fw * 0.15, y0: h * 0.08, x1: fw * 0.85, y1: h * 0.98 }); }
-  return boxes;
 }
 
 // Quadro do herói (0 frente, 1 esquerda, 2 costas, 3 direita) já com as cores: usado pela tela Aparência.
@@ -119,32 +103,29 @@ function drawSprite(g, entry, key, o) {
   const fw = image.naturalWidth / COLS;
   const fh = image.naturalHeight;
   const angle = o.moving ? (o.moveA ?? o.aim) : o.aim;
-  const facingLeft = o.moving && Math.cos(angle) < 0;
-  // Use the right-facing profile as the canonical side pose and mirror it
-  // for left movement. This avoids relying on an inconsistent side crop.
-  const frame = facingLeft ? 3 : directionFrame(angle);
+  const frame = o.frame ?? directionFrame(angle);
+  const mirror = o.mirror ?? (frame === 3 && Math.cos(angle) < 0);
   const scale = o.big ? 1.08 : 1;
   const dh = 48 * scale;
   const dw = dh * (fw / fh);
   const look = o.look || null;
   const src = !look ? image : look.parts ? recolorSheet(image, key, look.parts) : tintedImage(entry, key, look.color, look.tint);
-  const cls = key.split('/')[1];
   const weapon = o.weapon === undefined ? null : (o.weapon || null);
-  const pose = weapon && WEAPON_POSES[cls] ? WEAPON_POSES[cls][frame] : null;
-  const box = entry.boxes ? entry.boxes[frame] : null, k = dh / fh, ox = -dw / 2, oy = -dh + 9;
+  const k = dh / fh, ox = -dw / 2, oy = -dh + 9, held = () => drawHeldWeapon(g, key, frame, k, ox, oy, weapon, o, src, frame * fw);
   g.save();
   g.imageSmoothingEnabled = false;
   g.translate(0, 3);
-  if (facingLeft) g.scale(-1, 1);
-  if (pose && box && pose.behind) drawHeldWeapon(g, cls, frame, box, k, ox, oy, weapon, o);
+  if (mirror) g.scale(-1, 1);
+  if (weapon && frame === 2) held();
   g.drawImage(src, frame * fw, 0, fw, fh, ox, oy, dw, dh);
-  if (pose && box && !pose.behind) drawHeldWeapon(g, cls, frame, box, k, ox, oy, weapon, o);
+  if (weapon && frame !== 2) held();
   g.restore();
   return true;
 }
 
 // A raça e a classe escolhem a aparência; os valores de jogo continuam em Player.
 // o.look = { parts: { hair, chest... } } (cores do herói) ou { color, tint } (NPCs) · o.weapon = item equipado (ou null);
+// o.frame/o.mirror fixam a pose (prévia da aparência);
 // o.weapon === undefined usa a arma padrão da classe (prévias da criação de personagem).
 export function drawHero(g, cls, o = {}) {
   const race = o.race || 'viking', key = `${race}/${cls || 'warrior'}`;
@@ -152,7 +133,7 @@ export function drawHero(g, cls, o = {}) {
   if (o.weapon === undefined) o = Object.assign({}, o, { weapon: DEFAULT_WEAPON[cls] || null });
   else if (o.weapon && o.weapon.cls && o.weapon.cls !== cls) o = Object.assign({}, o, { weapon: null });
   if (!entry || entry.failed) return drawHeroProcedural(g, cls, Object.assign({}, o, { race }));
-  shadow(g, 11, 12);
+  if (!o.noShadow) shadow(g, 11, 12);
   if (!drawSprite(g, entry, key, o)) drawHeroProcedural(g, cls, Object.assign({}, o, { race }));
 }
 

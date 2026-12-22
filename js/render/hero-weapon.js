@@ -1,38 +1,19 @@
 /**
- * Arma equipada desenhada na mão do herói, por cima das folhas de sprite.
- *
- * As folhas de personagem trazem uma arma pintada na arte. Para mostrar a arma que
- * o jogador equipou, a arma do item é desenhada na mesma mão e na mesma pose da
- * arma pintada, em unidades de pixel da folha (cada quadro tem 76×82 px), e cobre
- * a arma original. Cada tipo de item (ícone) tem o próprio desenho e a raridade
- * muda o metal, a gema e o brilho.
+ * Arma equipada na mão do herói. As folhas não trazem arma pintada (tools/hero-parts limpa a arte);
+ * aqui o item equipado é desenhado no ponto exato da mão (HERO_GRIPS), na resolução de pixel da arte,
+ * e os dedos são redesenhados por cima. O ícone do item escolhe a forma; a raridade, o metal, a gema e o brilho.
  */
+import { HERO_GRIPS } from './hero-parts.js';
 import { RARITY } from '../inventory/items.js';
 import { FL } from './draw-utils.js';
 
-// Pose da arma em cada quadro da folha (0 frente, 1 perfil esquerdo, 2 costas, 3 perfil direito).
-// hx/hy: posição da mão relativa à caixa visível do quadro (0–1); ang: direção da mão até a ponta;
-// behind: desenhar antes do corpo (arma às costas).
-export const WEAPON_POSES = {
-  warrior: {
-    0: { hx: 0.16, hy: 0.62, ang: 1.95, behind: false },
-    1: { hx: 0.74, hy: 0.64, ang: 0.95, behind: false },
-    2: { hx: 0.86, hy: 0.58, ang: 1.25, behind: true },
-    3: { hx: 0.62, hy: 0.62, ang: 1.05, behind: false },
-  },
-  mage: {
-    0: { hx: 0.86, hy: 0.57, ang: -1.5, behind: false },
-    1: { hx: 0.78, hy: 0.58, ang: -1.45, behind: false },
-    2: { hx: 0.14, hy: 0.55, ang: -1.5, behind: true },
-    3: { hx: 0.84, hy: 0.57, ang: -1.5, behind: false },
-  },
-  archer: {
-    0: { hx: 0.82, hy: 0.62, ang: -0.15, behind: false },
-    1: { hx: 0.80, hy: 0.66, ang: -0.1, behind: false },
-    2: { hx: 0.50, hy: 0.30, ang: 0.95, behind: true },
-    3: { hx: 0.84, hy: 0.62, ang: -0.1, behind: false },
-  },
+// Ângulo da mão até a ponta, por quadro (0 frente, 2 costas, 3 perfil direito). O perfil esquerdo é o direito espelhado.
+const ANGLES = {
+  warrior: { 0: 2.0, 2: 1.2, 3: 0.75 },
+  mage: { 0: -1.5, 2: -1.35, 3: -1.42 },
+  archer: { 0: -0.1, 2: 0.15, 3: -0.1 },
 };
+const POINT = { wand: 0.55, crossbow: 0.12 };   // varinha inclinada para a frente; besta quase na horizontal
 
 const METAL = ['#cfd4dc', '#d6dde6', '#c9d8f2', '#ddd0f4', '#f3c86a'];
 const METAL_DARK = ['#7e858f', '#7d8a86', '#6d7f9e', '#7d6a9a', '#a0651c'];
@@ -49,8 +30,9 @@ function bar(g, c, x0, y0, x1, y1, w) {
   g.strokeStyle = col(c); g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
 }
 function dot(g, c, x, y, r) { g.fillStyle = FL ? '#ffffff' : 'rgba(12,8,10,.92)'; g.beginPath(); g.arc(x, y, r + 1.1, 0, Math.PI * 2); g.fill(); g.fillStyle = col(c); g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+let glows = true;   // o brilho é suave e fica fora da versão em pixel
 function glow(g, c, x, y, r, a) {
-  if (FL) return;
+  if (FL || !glows) return;
   const gr = g.createRadialGradient(x, y, 0, x, y, r);
   gr.addColorStop(0, hexA(c, a)); gr.addColorStop(1, hexA(c, 0));
   g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
@@ -77,10 +59,9 @@ export function drawWeaponShape(g, item, t, o = {}) {
     case 'axe': {
       if (r >= 3) glow(g, gem, 26, -3, 18, 0.3 * pulse);
       bar(g, WOOD, -8, 0, 31, 0, 3.2);
-      shape(g, metal, [20, -2, 23, -10, 29, -15, 35, -9, 37, 0, 35, 7, 29, 11, 23, 7, 20, 2]);
-      poly(g, dark, [22, -1.5, 25, -8, 28, -10, 27, 6, 25, 6, 22, 1.5]);
-      g.strokeStyle = col('#ffffff'); g.globalAlpha = FL ? 1 : 0.55; g.lineWidth = 1; g.beginPath(); g.moveTo(31, -12); g.quadraticCurveTo(37, -2, 31, 9); g.stroke(); g.globalAlpha = 1;
-      shape(g, metal, [18, -1.5, 13, -5.5, 13, 1.5, 18, 1.5], 0.9);
+      shape(g, metal, [21, -1, 19, -8, 14, -13, 21, -16, 29, -16, 36, -12, 31, -8, 29, -1], 1);   // lâmina em meia-lua
+      poly(g, dark, [22, -1, 21, -8, 29, -8, 28, -1]);
+      shape(g, metal, [22, 1, 28, 1, 25, 6], 0.8);
       if (r >= 1) dot(g, gem, 24, 0, 1.6);
       break;
     }
@@ -111,9 +92,8 @@ export function drawWeaponShape(g, item, t, o = {}) {
       break;
     }
     case 'orb': {
-      const bob = Math.sin((t || 0) * 3) * 1.5;
+      const bob = Math.sin((t || 0) * 3) * 1.5 - 4;
       glow(g, r >= 1 ? gem : '#b48cff', 0, -12 + bob, 11 + r * 1.5, (0.4 + r * 0.07) * pulse + (o.cast ? 0.25 : 0));
-      shape(g, GOLD, [-5, -2, 5, -2, 3.5, 3, -3.5, 3], 0.8);
       dot(g, '#2a1740', 0, -11 + bob, 6.4);
       dot(g, r >= 1 ? gem : '#7a48c0', -1.2, -12.2 + bob, 3.6);
       dot(g, '#f0e2ff', -2.4, -13.6 + bob, 1.2);
@@ -147,20 +127,41 @@ export function drawWeaponShape(g, item, t, o = {}) {
   g.restore();
 }
 
-// Desenha a arma no espaço do quadro do sprite (já transladado/espelhado pelo chamador).
-// box: caixa visível do quadro {x0,y0,x1,y1} em px da folha; k: escala px da folha → mundo.
-export function drawHeldWeapon(g, cls, frame, box, k, ox, oy, item, o) {
-  const P = WEAPON_POSES[cls] && WEAPON_POSES[cls][frame];
-  if (!P || !item) return;
-  const hx = ox + (box.x0 + P.hx * (box.x1 - box.x0)) * k, hy = oy + (box.y0 + P.hy * (box.y1 - box.y0)) * k;
-  let a = P.ang, pull = 0;
-  if (o.swing >= 0) {
-    if (cls === 'warrior') a += Math.sin(o.swing * Math.PI) * (o.big ? -2.0 : -1.4) * (o.dir || 1);
-    else pull = Math.sin(o.swing * Math.PI);
+// Arma em pixels do tamanho dos da arte: desenha em 1:1 e elimina o serrilhado suave.
+const SIZE = 128, sprites = new Map();
+function pixelWeapon(item, a, pull) {
+  const step = Math.round(a / (Math.PI / 32)), p = Math.round(pull * 3) / 3, k = `${item.icon}|${item.rarity | 0}|${step}|${p}|${FL ? 1 : 0}`;
+  let c = sprites.get(k); if (c) return c;
+  c = document.createElement('canvas'); c.width = c.height = SIZE;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.translate(SIZE / 2, SIZE / 2); g.rotate(step * Math.PI / 32);
+  glows = false; try { drawWeaponShape(g, { icon: item.icon, rarity: item.rarity }, 0, { pull: p }); } finally { glows = true; }
+  const img = g.getImageData(0, 0, SIZE, SIZE), d = img.data; for (let i = 3; i < d.length; i += 4) d[i] = d[i] > 105 ? 255 : 0;
+  g.putImageData(img, 0, 0);
+  if (sprites.size > 240) sprites.delete(sprites.keys().next().value);
+  sprites.set(k, c); return c;
+}
+
+// ponto que brilha em cada tipo de arma: distância da mão e raio
+const TIP = { staff: [38, 14], wand: [26, 13], sword: [18, 16], sword2: [24, 20], axe: [27, 16], mace: [27, 15], bow: [3, 18], bow2: [3, 24], crossbow: [14, 16] };
+
+// Desenha a arma no espaço do quadro (já transladado/espelhado pelo chamador). src/sx: folha e início do quadro,
+// para redesenhar a mão por cima; k: escala px da folha → mundo.
+export function drawHeldWeapon(g, key, frame, k, ox, oy, item, o, src, sx) {
+  const grip = HERO_GRIPS[key] && HERO_GRIPS[key][frame], cls = key.split('/')[1]; if (!grip || !item) return;
+  let a = ANGLES[cls][frame] + (frame !== 2 ? POINT[item.icon] || 0 : 0), pull = 0;
+  const hit = o.swing >= 0 ? Math.sin(o.swing * Math.PI) : 0;
+  if (cls === 'warrior') a += hit * (o.big ? -2.0 : -1.4) * (o.dir || 1); else if (cls === 'mage') a += hit * 0.45; else pull = hit;
+  const orb = item.icon === 'orb'; if (orb) a = 0;   // o orbe flutua acima da mão, sem girar
+  const r = Math.max(0, Math.min(4, item.rarity | 0)), magic = cls === 'mage', bob = orb ? Math.round(Math.sin((o.t || 0) * 3) * 1.5) : 0;
+  g.save(); g.translate(ox, oy); g.scale(k, k);
+  if (magic || r >= 3) {
+    const [dist, rad] = orb ? [0, 14] : TIP[item.icon] || [20, 14], c = r >= 1 ? RARITY[r].color : orb ? '#b48cff' : '#8fd0ff', pulse = 0.6 + Math.sin((o.t || 0) * 4) * 0.25;
+    glow(g, c, grip[0] + Math.cos(a) * dist, grip[1] + Math.sin(a) * dist - (orb ? 15 - bob : 0), rad + r * 1.5, (magic ? 0.4 + r * 0.07 : 0.28) * pulse + (magic && (hit || o.skill) ? 0.3 : 0));
   }
-  if (item.icon === 'orb') a = (o.swing >= 0 ? Math.sin(o.swing * Math.PI) * 0.25 : 0);   // o orbe flutua acima da mão, sem girar
-  g.save(); g.translate(hx, hy); g.rotate(a); g.scale(k, k);
-  drawWeaponShape(g, item, o.t, { pull, cast: o.swing >= 0 || o.skill });
+  g.imageSmoothingEnabled = false;
+  g.drawImage(pixelWeapon(item, a, pull), Math.round(grip[0]) - SIZE / 2, Math.round(grip[1]) - SIZE / 2 + bob);
+  // dedos por cima do cabo (de costas a arma fica atrás do corpo; o orbe não é segurado)
+  if (frame !== 2 && !orb && src) { const x = grip[0] - 4, y = grip[1] - 3; g.drawImage(src, sx + x, y, 8, 6, x, y, 8, 6); }
   g.restore();
 }
 

@@ -25,7 +25,7 @@ export const loadMethods = {
   async writeGlobal() { const d = this.globalData(), j = JSON.stringify(d); if (j === this.writtenGlobal) return; await this.backend.write(GLOBAL_SLOT, {}, null, false, d); this.writtenGlobal = j; this.settings = sanitizeSettings(d); },
   // ---------------- lista de personagens
   async refreshRoster() {
-    const all = await this.backend.readAll(['meta', 'character', 'world']);
+    const all = await this.backend.readAll(['meta', 'character', 'world', 'inventory']);
     let counts = {}; try { counts = await this.backend.atlasCounts(); } catch (e) { }
     const list = [];
     for (const sl in all) {
@@ -33,7 +33,7 @@ export const loadMethods = {
       const c = a.character;
       const okC = c && typeof c === 'object' && typeof c.name === 'string' && CLASSES[c.cls] && (c.race == null || RACES[c.race]);
       if (!okC) { list.push({ id: sl, corrupt: true, name: c && typeof c.name === 'string' ? c.name.slice(0, 24) : 'Desconhecido', savedAt: a.meta && a.meta.savedAt || 0 }); continue; }
-      const sum = saveSummary({ meta: a.meta, character: Object.assign({}, c, { id: sl }), world: a.world, atlasCount: counts[sl] || 0 });
+      const sum = saveSummary({ meta: a.meta, character: Object.assign({}, c, { id: sl }), world: a.world, inventory: a.inventory, atlasCount: counts[sl] || 0 });
       list.push(sum);
     }
     list.sort((x, y) => (y.savedAt || 0) - (x.savedAt || 0));

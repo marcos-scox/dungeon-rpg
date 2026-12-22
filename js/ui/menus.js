@@ -45,7 +45,7 @@ export const menuMethods = {
       }
       bx.appendChild(mk('Excluir', 'btn xs danger', () => this.confirmDelete(r)));
       card.appendChild(bx); list.appendChild(card);
-      if (!r.corrupt) this.drawPortrait(cv, r.cls, 0, r.race, r.look);
+      if (!r.corrupt) this.drawPortrait(cv, r.cls, 0, r.race, r.look, r.weapon);
     }
     $('scr-chars').classList.remove('hidden');
   },

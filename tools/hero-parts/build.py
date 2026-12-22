@@ -2,6 +2,7 @@
 
 As folhas sao imagens prontas, sem camadas. Aqui cada pose recebe regioes (caixas x0,y0,x1,y1 ou poligonos)
 e uma regra de cor; o resultado e um numero de peca por pixel, compactado em RLE.
+As folhas originais (com a arma pintada) ficam em originals/; as de assets/characters saem limpas, sem arma.
 Uso: python3 tools/hero-parts/build.py [pasta-de-previas]   (precisa de Pillow e numpy)
 """
 import sys, os, json
@@ -10,7 +11,8 @@ from PIL import Image, ImageDraw
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 W, H = 76, 82
 HAIR, HAT, CAPE, CHEST, LEGS, BOOTS, SKIN = range(1, 8)
-from regions import REGIONS
+from regions import REGIONS, P
+from weapons import W as WEAPONS
 
 def shape(regs):
     im = Image.new('1', (W, H)); d = ImageDraw.Draw(im)
@@ -64,6 +66,61 @@ def frame(px, spec, race):
             c = (n == p).sum(0); out[(out != p) & (out > 0) & (c >= 3)] = p
     return out
 
+def grow(m, n=1):
+    for _ in range(n):
+        q = np.pad(m, 1); m = np.any([q[1 + j:H + 1 + j, 1 + i:W + 1 + i] for i in (-1, 0, 1) for j in (-1, 0, 1)], 0)
+    return m
+
+def closing(m, n):
+    big = np.pad(m, n + 1); H2, W2 = big.shape
+    def g(q, k):
+        for _ in range(k):
+            z = np.pad(q, 1); q = np.any([z[1 + j:H2 + 1 + j, 1 + i:W2 + 1 + i] for i in (-1, 0, 1) for j in (-1, 0, 1)], 0)
+        return q
+    return (~g(~g(big, n), n))[n + 1:-n - 1, n + 1:-n - 1]
+
+def clean(px, parts, spec):
+    """Apaga a arma pintada e o fundo escuro que sobrou na arte; buracos no corpo recebem o pixel vizinho."""
+    px, parts = px.copy(), parts.copy()
+    regs = lambda k: shape([P(q) if ' ' in q else tuple(int(n) for n in q.split(',')) for q in spec[k].split(';')]) if k in spec else np.zeros((H, W), bool)
+    rgb = px[..., :3].astype(float); mx, mn = rgb.max(2), rgb.min(2); v, sat = mx / 255, (mx - mn) / np.maximum(mx, 1)
+    op = px[..., 3] > 40; wood = (rgb[..., 0] >= rgb[..., 1]) & (rgb[..., 1] >= rgb[..., 2]) & (sat > 0.5) & (v > 0.24)
+    gx, gy = spec['grip']; yy, xx = np.mgrid[:H, :W]; hand = (xx - gx) ** 2 + (yy - gy) ** 2 <= 20
+    kill = regs('erase') | regs('bow') & wood & ~hand
+    # contorno que pertencia so ao arco
+    if 'bow' in spec: kill |= grow(kill) & regs('bow') & (v < 0.3) & ~grow(op & ~kill & (v >= 0.3))
+    kill &= op; body = op & ~kill; bright = body & (v >= 0.2)
+    # fundo escuro: preto ligado ao lado de fora e longe de qualquer cor (fica 1 px de contorno)
+    dark = body & (v < 0.2) & ~grow(closing(bright, 4))   # vaos estreitos (entre pernas, sob a capa) continuam escuros
+    dark |= False; out = ~op | kill & ~body
+    while True:
+        n = dark & grow(out) & ~out
+        if not n.any(): break
+        out |= n
+    body &= ~out
+    hull = closing(body, 6) & (spec.get('fill', 'bow' in spec or 'erase' in spec) is True)
+    if 'bow' in spec: hull &= ~regs('erase')
+    if 'shade' in spec: m = regs('shade'); px[m & op] = (14, 10, 18, 255); parts[m] = 0
+    for y, x in np.argwhere(kill & op):
+        inside = hull[y, x]
+        if inside:
+            by, bx = np.nonzero(body); i = np.argmin((by - y) ** 2 * 2 + (bx - x) ** 2); px[y, x] = px[by[i], bx[i]]; parts[y, x] = parts[by[i], bx[i]]; out[y, x] = False
+        else: out[y, x] = True
+    # migalhas soltas
+    left = (px[..., 3] > 40) & ~out; seen = np.zeros((H, W), bool); big = np.zeros((H, W), bool)
+    for y, x in np.argwhere(left):
+        if seen[y, x]: continue
+        stack, comp = [(y, x)], []; seen[y, x] = True
+        while stack:
+            a, b = stack.pop(); comp.append((a, b))
+            for i in (-1, 0, 1):
+                for j in (-1, 0, 1):
+                    p, q = a + i, b + j
+                    if 0 <= p < H and 0 <= q < W and left[p, q] and not seen[p, q]: seen[p, q] = True; stack.append((p, q))
+        if len(comp) >= 60: big[tuple(np.array(comp).T)] = True
+    px[~big] = 0; parts[~big] = 0
+    return px, parts
+
 def rle(m):
     # pares (peca, repeticoes) em base 36: letra a-h = peca 0-7, depois o tamanho
     f = m.ravel(); cut = np.flatnonzero(np.diff(f)) + 1; st = np.r_[0, cut]; ln = np.diff(np.r_[st, f.size])
@@ -71,10 +128,15 @@ def rle(m):
 
 CLS = {'archer': 'archer', 'knight': 'warrior', 'mage': 'mage'}
 COL = [None, (255, 60, 200), (255, 230, 0), (0, 200, 90), (40, 110, 255), (255, 110, 0), (150, 70, 220), (240, 240, 240)]
-data = {}
+data, grips = {}, {}
 for (race, cls), specs in REGIONS.items():
-    im = np.array(Image.open(f'{ROOT}/assets/characters/{race}/{cls}.png').convert('RGBA'))
+    im = np.array(Image.open(f'{ROOT}/tools/hero-parts/originals/{race}/{cls}.png').convert('RGBA'))
     full = np.concatenate([frame(im[:, i * W:(i + 1) * W], specs[i], race) for i in range(4)], 1)
+    grips[f'{race}/{CLS[cls]}'] = [WEAPONS[(race, cls)].get(i, {}).get('grip') for i in range(4)]
+    im = im.copy()
+    for i, spec in WEAPONS[(race, cls)].items():
+        q = slice(i * W, (i + 1) * W); im[:, q], full[:, q] = clean(im[:, q], full[:, q], spec)
+    Image.fromarray(im).save(f'{ROOT}/assets/characters/{race}/{cls}.png')
     # referencia de brilho e cor tipica de cada peca (mostrada na tela quando a peca esta na cor original)
     lum = im[..., :3] @ np.array([0.3, 0.59, 0.11]); info = {}
     for p in range(1, 8):
@@ -90,5 +152,5 @@ for (race, cls), specs in REGIONS.items():
 with open(f'{ROOT}/js/render/hero-parts.js', 'w') as f:
     f.write('/**\n * Mapa de pecas de cada heroi (gerado por tools/hero-parts/build.py; nao editar a mao).\n * Pecas: 1 cabelo, 2 elmo/capuz, 3 capa e ombros, 4 peito, 5 calcas/saia, 6 botas, 7 pele.\n * Cada entrada: [{ peca: [brilho de referencia, cor original] }, mapa em RLE].\n */\nexport const HERO_PARTS = {\n')
     for k, (i, m) in data.items(): f.write(f"  '{k}': [{json.dumps(i)}, '{m}'],\n")
-    f.write('};\n')
+    f.write('};\n\n// centro da mao que segura a arma em cada pose (px do quadro de 76x82; a pose 1 nao e usada)\nexport const HERO_GRIPS = ' + json.dumps(grips) + ';\n')
 print(os.path.getsize(f'{ROOT}/js/render/hero-parts.js') // 1024, 'KB', {k: sorted(v[0]) for k, v in data.items()})

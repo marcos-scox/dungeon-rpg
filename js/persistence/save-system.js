@@ -119,7 +119,7 @@ export class SaveManager {
         for (const k of atlasKeys) this.writtenAtlas[k] = pa.json[k];
         if (meta) { this.meta = meta; this.lastSavedAt = now; if (this.journalAt && now >= this.journalAt) this.clearJournal(); }
       }
-      if (meta) { const r = this.roster.find(x => x.id === slot); const sum = saveSummary({ meta, character: map.character ? map.character : JSON.parse(this.written.character || 'null'), world: map.world || JSON.parse(this.written.world || 'null'), atlasCount: Object.keys(this.writtenAtlas).length }); if (sum) { sum.id = slot; if (r) Object.assign(r, sum); else this.roster.unshift(sum); } }
+      if (meta) { const r = this.roster.find(x => x.id === slot); const sum = saveSummary({ meta, character: map.character ? map.character : JSON.parse(this.written.character || 'null'), world: map.world || JSON.parse(this.written.world || 'null'), inventory: map.inventory || JSON.parse(this.written.inventory || 'null'), atlasCount: Object.keys(this.writtenAtlas).length }); if (sum) { sum.id = slot; if (r) Object.assign(r, sum); else this.roster.unshift(sum); } }
       this.lastWrite = performance.now(); this.writes++; this.error = null;
       this.setStatus('saved'); this.post('saved');
       return true;
