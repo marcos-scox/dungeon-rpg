@@ -7,9 +7,9 @@ import { DUNGEONS } from '../dungeon/dungeons.js';
 
 export const SAVE_FORMAT = 'cronicas-de-umbra-save';
 
-export const SAVE_FORMAT_VERSION = 5;            // 1 = LocalStorage antigo · 2 = IndexedDB · 3 = + atlas do mapa · 4 = raça, id do personagem, vários personagens · 5 = mercado rotativo
+export const SAVE_FORMAT_VERSION = 6;            // 1 = LocalStorage antigo · 2 = IndexedDB · 3 = + atlas do mapa · 4 = raça, id do personagem, vários personagens · 5 = mercado rotativo · 6 = habilidades por raça e classe e Ultimates
 
-export const GAME_VERSION = '1.5.0';
+export const GAME_VERSION = '1.6.0';
 
 export const MAX_CHARACTERS = 30;
 

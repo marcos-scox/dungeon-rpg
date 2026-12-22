@@ -6,6 +6,14 @@
 
 ---
 
+## Novidades da versão 1.6
+
+- **45 habilidades novas:** cada combinação de raça e classe tem três habilidades só dela, com efeitos, sons e ícones próprios, liberadas nos níveis 1, 10 e 20.
+- **15 Ultimates** para descobrir nas masmorras depois de vencer os cinco chefes, de cinco formas diferentes. A escolhida ocupa a tecla `4`.
+- **Habilidade racial separada:** agora na tecla `V` (ou `X`) e em botão próprio no celular, com os mesmos efeitos de antes.
+- **Tela Personagem → Habilidades** refeita: descrição, dano, mana, recarga, nível exigido, Ultimates descobertas e pistas das que faltam.
+- Saves antigos continuam funcionando, sem perder nada.
+
 ## Novidades da versão 1.5
 
 - **Arma equipada na mão:** o herói mostra a arma que você equipou (espada, montante, machado, maça, cajado, varinha, orbe, arco, arco longo ou besta), com metal, gema e brilho de acordo com a raridade.
@@ -54,7 +62,8 @@
 
 ## 3. Características principais
 
-- **15 combinações** de raça e classe, cada uma com habilidade racial e três habilidades de classe.
+- **15 combinações** de raça e classe, cada uma com **três habilidades exclusivas** (45 no total) e a habilidade racial.
+- **15 Ultimates** (cinco por classe) para descobrir explorando as masmorras depois de derrotar os cinco chefes.
 - **15 skins de personagem** mapeadas por raça e classe, com quatro poses direcionais usadas na gameplay.
 - **Combate em tempo real** com esquiva, recargas, mana, críticos, efeitos de status e inimigos com comportamentos diferentes.
 - **6 masmorras**: cinco com três andares e um chefe no último, e o **Abismo Eterno**, com andares sem fim e um chefe a cada 5 andares.
@@ -73,7 +82,7 @@
 
 ## 4. Raças
 
-A raça altera os atributos naturais do personagem. Os bônus entram no cálculo dos atributos efetivos e não alteram os valores-base salvos. A habilidade racial usa a tecla **4** (ou o botão de borda verde no celular) e não gasta mana.
+A raça altera os atributos naturais do personagem. Os bônus entram no cálculo dos atributos efetivos e não alteram os valores-base salvos. A habilidade racial usa a tecla **V** ou **X** (ou o botão de borda verde no celular), tem recarga própria e não gasta mana.
 
 | Raça | Atributos | Habilidade racial (recarga) | Desvantagem |
 |---|---|---|---|
@@ -87,13 +96,35 @@ A **resistência** reduz o dano de projéteis e magias inimigas e encurta veneno
 
 ## 5. Classes
 
-| Classe | Estilo | Ataque básico | Habilidades (teclas 1, 2 e 3) |
+| Classe | Estilo | Ataque básico | Atributo principal |
 |---|---|---|---|
-| **Cavaleiro** | Corpo a corpo, tanque. Muita vida e defesa | Golpe de Espada | **Golpe Pesado**: arco amplo com 260% de dano. **Defesa Absoluta**: −65% de dano recebido por 4 s. **Investida**: avanço invulnerável que atordoa |
-| **Mago** | Distância, magia em área. Muita mana e inteligência | Projétil Arcano | **Bola de Fogo**: explosão com queimadura. **Raio Arcano**: salta entre até 6 inimigos. **Explosão Mágica**: onda ao redor que paralisa por 2 s |
-| **Arqueiro** | Distância, críticos. Agilidade e velocidade | Disparo | **Flecha Perfurante**: atravessa inimigos em linha. **Chuva de Flechas**: área por 2 s. **Disparo Preciso**: sempre crítico e expõe o alvo (+20% de dano por 5 s) |
+| **Cavaleiro** | Corpo a corpo, tanque. Muita vida e defesa | Golpe de Espada | Força |
+| **Mago** | Distância, magia em área. Muita mana e inteligência | Projétil Arcano | Inteligência |
+| **Arqueiro** | Distância, críticos. Agilidade e velocidade | Disparo | Agilidade |
 
-Cada habilidade tem custo de mana e recarga próprios. Os valores completos aparecem na tela de criação e na tela do personagem (tecla **C**).
+### Habilidades (teclas 1, 2 e 3)
+
+Cada combinação de raça e classe tem três habilidades só dela, liberadas nos níveis **1, 10 e 20**:
+
+| Raça | Cavaleiro | Mago | Arqueiro |
+|---|---|---|---|
+| **Troll** | Punho Sísmico · Cicatriz de Guerra · Impacto Regenerativo | Totem de Sangue · Onda Trovejante · Transfusão Vital | Flecha Brutal · Chuva de Espinhos · Caçada Selvagem |
+| **Ogro** | Martelo Devastador · Muralha de Carne · Terremoto do Ogro | Pele de Rocha · Orbe Gravitacional · Prisão de Pedra | Projétil Esmagador · Armadilha Colossal · Disparo Demolidor |
+| **Elfo** | Lâmina Espectral · Guardião das Almas · Ceifador | Invocação Sombria · Corrente das Almas · Explosão Necromântica | Flecha da Alma · Passo Fantasma · Chuva dos Espíritos |
+| **Anão** | Martelo Rúnico · Escudo de Forja · Contra-ataque de Aço | Runa Explosiva · Golem de Pedra · Forja Arcana | Besta Perfurante · Mina Rúnica · Torreta de Engenharia |
+| **Viking** | Corte Berserker · Grito de Valhalla · Execução Nórdica | Raio Ancestral · Tempestade Rúnica · Fúria dos Antigos | Flecha do Caçador · Arpão Nórdico · Chuva de Corvos |
+
+### Ultimates (tecla 4)
+
+As Ultimates são **exclusivas do modo Masmorras**. A busca começa depois que você derrota os cinco chefes principais; a partir daí, a exploração esconde as cinco Ultimates da sua classe, cada uma com uma forma própria de descoberta: relíquia perdida, sala secreta, fragmentos de Campeões, provação no covil de um chefe e recompensa do Abismo Eterno. As pistas aparecem em **Personagem → Habilidades**, onde você também escolhe qual fica equipada (uma por vez).
+
+- **Cavaleiro:** Modo Implacável, Último Bastião, Julgamento da Lâmina, Investida Colossal, Ira do Guardião.
+- **Mago:** Círculo de Drenagem, Chuva de Meteoros, Colapso Arcano, Abismo Dimensional, Avatar Elemental.
+- **Arqueiro:** Tempestade de Flechas, Chuva do Extermínio, Disparo do Horizonte, Caçador Fantasma, Execução Perfeita.
+
+![Habilidades](docs/screenshots/habilidades.jpg)
+
+Dano, mana, recarga e efeito de cada uma estão em [docs/SKILLS.md](docs/SKILLS.md), na tela do personagem (tecla **C**) e, ao passar o mouse, na barra do jogo.
 
 ## 6. Combate e exploração
 
@@ -174,7 +205,8 @@ dungeon-rpg/
 │   ├── main.js             ponto de entrada
 │   ├── core/               jogo, sessão, entrada, física, estado inicial, utilidades
 │   ├── audio/              som (Web Audio API)
-│   ├── character/          jogador, raças, classes, atributos e habilidades
+│   ├── character/          jogador, raças, classes e atributos
+│   ├── skills/             habilidades: dados, execução, fortalecimentos, criações no mapa e Ultimates
 │   ├── combat/             inimigos, chefes, projéteis, dano e combate
 │   ├── dungeon/            masmorra, geração, neblina de guerra e exploração (atlas)
 │   ├── inventory/          itens, mochila, equipamentos e saque
@@ -185,7 +217,8 @@ dungeon-rpg/
 │   ├── world/              mundo aberto, Sobrevivência, Guardiões dos reinos e NPCs
 │   └── ui/                 menus, criação, HUD, inventário, personagem (aparência), mercado, mapa, diálogos
 ├── tools/
-│   └── check-modules.mjs   confere imports, exportações e dependências circulares
+│   ├── check-modules.mjs   confere imports, exportações e dependências circulares
+│   └── check-skills.mjs    confere as habilidades, as Ultimates e a migração de saves
 └── docs/
     ├── GAMEPLAY.md         guia do jogador
     ├── SYSTEMS.md          como cada sistema funciona
@@ -239,8 +272,9 @@ Todos os caminhos do projeto são relativos, então ele funciona tanto nesse end
 | Mover | `W A S D` ou setas |
 | Mirar | Mouse |
 | Atacar (segure para repetir) | Clique esquerdo, `Espaço` ou `J` |
-| Habilidades da classe | `1` `2` `3` |
-| Habilidade racial | `4` |
+| Habilidades da raça e classe | `1` `2` `3` |
+| Ultimate equipada (masmorras) | `4` |
+| Habilidade racial | `V` ou `X` |
 | Esquiva | `Shift` ou `K` |
 | Poção de vida / mana | `Q` / `R` |
 | Interagir (baús, escadas, portais, santuários, conversar com NPCs) | `E`, `F` ou `Enter` |
@@ -253,7 +287,7 @@ Todos os caminhos do projeto são relativos, então ele funciona tanto nesse end
 
 - **Joystick:** arraste no lado esquerdo da tela.
 - **Botão grande:** ataca (segure para repetir). A mira é automática no inimigo mais próximo.
-- **Botões menores:** habilidades, esquiva e poções. O botão de **borda verde** é a habilidade racial.
+- **Botões menores:** habilidades, esquiva e poções. O botão **dourado** é a Ultimate e o de **borda verde** é a habilidade racial. Espaços bloqueados mostram o nível exigido.
 - **Botão "USAR":** aparece perto de baús, escadas e portais.
 - **Botões no canto superior:** inventário, personagem, atlas e pausa.
 

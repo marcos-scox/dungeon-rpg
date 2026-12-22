@@ -8,6 +8,7 @@ import { SURVIVAL_CONFIG, survivalRealmMultiplier } from '../world/world-data.js
 // métodos de Game definidos neste módulo (instalados na classe com mixin())
 export const combatMethods = {
   castSkill(i, src) { if (this.canAct()) this.player.castSkill(i, src); },
+  castUltimate(src) { this.castSkill(3, src); },
   castRacial(src) { if (this.canAct()) this.player.castRacial(src); },
   dodge() { if (this.canAct()) this.player.tryDodge(); },
   aimFor(src) {
@@ -35,6 +36,10 @@ export const combatMethods = {
     if (o.freeze) e.st.freeze = Math.max(e.st.freeze, o.freeze * res);
     if (o.burn) { e.st.burn = 3; e.st.burnDps = Math.max(e.st.burnDps, o.burn); }
     if (o.mark) e.st.mark = Math.max(e.st.mark, o.mark);
+    if (o.slow) e.st.slow = Math.max(e.st.slow, o.slow * (e.isBoss ? 0.5 : 1));
+    if (o.weak) e.st.weak = Math.max(e.st.weak, o.weak);
+    if (e.soulLink && !o.shared) this.shareSoulDamage(e, d);   // Corrente das Almas
+    if (e.dead) return;
     if (!o.dot) {
       const p = this.player; if (p.leech > 0 && !p.dead) p.hp = Math.min(p.maxHp, p.hp + d * p.leech * p.healMult);
       this.blood(e.x, e.y - 6, e.def.blood || '#8a1a1a', o.crit ? 8 : 4);
@@ -46,6 +51,8 @@ export const combatMethods = {
     if (e.dead) return;
     e.dead = true; e.hp = 0;
     this.stats.kills++; if (e.elite) this.stats.elites++;
+    this.player.onKill();
+    this.ultimateKillReward(e);
     let survivalRealmDanger, realmId = null;
     if (this.mode === 'survival' && this.survivalRun && !this.survivalRun.ended) {
       const realm = this.dungeon?.isOpenWorld ? this.dungeon.realm(Math.floor(e.x / TS), Math.floor(e.y / TS)) : null;

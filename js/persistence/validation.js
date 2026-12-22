@@ -14,6 +14,8 @@ import { LAYOUT_VERSION, TILE, TS } from '../dungeon/tiles.js';
 import { MARKET_CONFIG } from '../economy/economy.js';
 import { CONSUMABLE, SLOTS, SLOT_NAME, STAT } from '../inventory/items.js';
 import { GLOBAL_SLOT, LEGACY_SLOT } from './database.js';
+import { SKILL_LEVELS, comboSkillIds } from '../skills/combo-skills.js';
+import { FRAGMENTS_NEEDED, ULTIMATES, defaultUltimateProgress } from '../skills/ultimates.js';
 import { CHAR_ID_RE, GAME_VERSION, ITEM_ICONS, SAVE_FORMAT_VERSION, newCharId } from './save-format.js';
 import { normalizeLook } from '../render/hero-colors.js';
 import { ACH_BY_ID, QUEST_BY_ID } from '../progression/achievements.js';
@@ -122,7 +124,6 @@ export function validateSnapshot(src, opts) {
   const c = src.character;
   if (!isObj(c)) return { ok: false, errors: ['Dados do personagem ausentes.'], warnings: W };
   if (!CLASSES[c.cls]) return { ok: false, errors: ['Classe do personagem desconhecida.'], warnings: W };
-  const C = CLASSES[c.cls];
   // raça: personagens anteriores ao sistema de raças recebem a raça padrão (classe e progresso preservados)
   let race = c.race;
   if (race == null) { race = DEFAULT_RACE; W.push(`Personagem sem raça definida: raça ${RACES[race].name} atribuída.`); }
@@ -138,8 +139,15 @@ export function validateSnapshot(src, opts) {
     hp: num(c.hp, 0, 1e8, 'Vida'), mp: num(c.mp, 0, 1e8, 'Mana'), base: {} };
   if (!isObj(c.base)) err('Atributos ausentes'); else for (const k of ['str', 'def', 'int', 'agi']) ch.base[k] = int(c.base[k], 0, 1e5, 'Atributo ' + ATTR_INFO[k].n);
   const sk = isObj(c.skills) ? c.skills : {};
-  ch.skills = { ids: C.skills.slice(), racial: RACES[race].racial, cooldowns: [0, 1, 2, 3].map(i => Array.isArray(sk.cooldowns) ? optNum(sk.cooldowns[i], 0, 60, 0) : 0) };
-  if (Array.isArray(sk.ids) && sk.ids.join() !== C.skills.join()) W.push('Lista de habilidades ajustada para a classe.');
+  // até o formato 5 eram quatro recargas (a quarta era a racial); agora são cinco: três habilidades, Ultimate e racial
+  const cd = Array.isArray(sk.cooldowns) ? sk.cooldowns : [], cds = cd.length === 4 ? [cd[0], cd[1], cd[2], 0, cd[3]] : cd;
+  // Ultimates descobertas: só as da classe do personagem, sem repetição; a equipada precisa estar entre elas
+  const up = isObj(src.progress) && isObj(src.progress.ultimates) ? src.progress.ultimates : {}, dU = defaultUltimateProgress(), seenU = new Set();
+  const ultimates = { found: (Array.isArray(up.found) ? up.found : []).filter(u => isObj(u) && ULTIMATES[u.id] && ULTIMATES[u.id].cls === c.cls && !seenU.has(u.id) && seenU.add(u.id)).map(u => ({ id: u.id, at: optNum(u.at, 0, 9e15, now), via: typeof u.via === 'string' ? u.via.slice(0, 80) : '' })),
+    fragments: Math.round(optNum(up.fragments, 0, FRAGMENTS_NEEDED, dU.fragments)), misses: Math.round(optNum(up.misses, 0, 100, dU.misses)), announced: !!up.announced };
+  const ids = comboSkillIds(race, c.cls).slice();
+  ch.skills = { ids, unlocked: ids.map((id, i) => ch.level >= SKILL_LEVELS[i]), ultimate: seenU.has(sk.ultimate) ? sk.ultimate : (ultimates.found[0] ? ultimates.found[0].id : null), racial: RACES[race].racial, cooldowns: [0, 1, 2, 3, 4].map(i => optNum(cds[i], 0, 120, 0)) };
+  if (Array.isArray(sk.ids) && sk.ids.join() !== ids.join()) W.push('Habilidades atualizadas para as da combinação de raça e classe.');
   ch.buffs = { fury: isObj(c.buffs) ? optNum(c.buffs.fury, 0, 40, 0) : 0 };
   out.character = ch;
   // ---- inventário e equipamentos
@@ -160,7 +168,7 @@ export function validateSnapshot(src, opts) {
   const survival = isObj(pr.survival) ? pr.survival : {};
   const prog = { unlocked: int(pr.unlocked, 0, DUNGEONS.length - 1, 'Masmorras desbloqueadas'), bosses, endlessBest: Math.round(optNum(pr.endlessBest, 0, 1e6, 0)), victory: !!pr.victory,
     survival: { bestScore: Math.round(optNum(survival.bestScore, 0, 1e12, 0)), bestTime: Math.round(optNum(survival.bestTime, 0, 1e9, 0)), bestKills: Math.round(optNum(survival.bestKills, 0, 1e9, 0)), bestWave: Math.round(optNum(survival.bestWave, 0, 1e6, 0)), runs: Math.round(optNum(survival.runs, 0, 1e9, 0)) },
-    quests: {}, stats: defaultStats(), shop: null };
+    ultimates, quests: {}, stats: defaultStats(), shop: null };
   if (isObj(pr.quests)) for (const id in pr.quests) {
     const q = pr.quests[id]; if (!QUEST_BY_ID[id] || !isObj(q) || (q.state !== 'active' && q.state !== 'done')) { W.push('Missão desconhecida ignorada'); continue; }
     prog.quests[id] = { state: q.state, startedAt: optNum(q.startedAt, 0, 9e15, now) }; if (q.state === 'done') prog.quests[id].doneAt = optNum(q.doneAt, 0, 9e15, now);

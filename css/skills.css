@@ -1,0 +1,37 @@
+/* Habilidades: seção da tela Personagem, espaço da Ultimate e estados bloqueados. */
+.sk-list{display:flex;flex-direction:column;gap:7px}
+.sk-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:8px;padding-bottom:3px;border-bottom:1px solid var(--line)}
+.sk-head:first-child{margin-top:0}
+.sk-head b{font-weight:normal;color:var(--gold);letter-spacing:.08em;font-size:13px;text-transform:uppercase}
+.skcard{display:flex;gap:11px;align-items:flex-start;padding:8px 10px;border:1px solid #33261a;border-left:3px solid var(--gold3);background:rgba(0,0,0,.28);border-radius:3px}
+.skcard .sk-ic{position:relative;flex:none;width:52px;height:52px}
+.skcard canvas{width:52px;height:52px;display:block;border:1px solid var(--gold3);border-radius:4px;background:#0e0a08}
+.skcard .sk-key{position:absolute;left:-5px;top:-5px;min-width:18px;height:18px;line-height:17px;text-align:center;font-size:11px;color:#1a120a;background:var(--gold);border-radius:3px}
+.skcard .sk-tx{flex:1;min-width:0}
+.skcard .skn{color:var(--gold2);font-size:14.5px;line-height:1.35}
+.skcard .skd{font-size:12.5px;color:#d3c6a9;line-height:1.4;margin-top:2px}
+.sk-tag{display:inline-block;font-size:10.5px;color:#a8c99a;border:1px solid #3f5b3a;border-radius:2px;padding:0 5px;margin-left:4px;vertical-align:1px;white-space:nowrap}
+.sk-facts{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:4px;font-size:12px;color:#efe3c4}
+.sk-facts i{font-style:normal;color:#9fc0ff}
+.skcard.locked{border-left-color:#4a4038;border-style:dashed;border-left-style:solid}
+.skcard.locked canvas,.skcard.unknown canvas{filter:grayscale(1) brightness(.55)}
+.skcard.locked .skn,.skcard.unknown .skn{color:#a59a84}
+.skcard.locked .skd,.skcard.unknown .skd,.skcard.locked .sk-facts{color:#9c917c}
+.skcard.locked .sk-tag{color:#e0a890;border-color:#6d4436}
+.skcard.unknown{border-left-color:#4a4038}
+.skcard.unknown .sk-tag{color:#cbb890;border-color:#5b4c33}
+.skcard.racial{border-left-color:#5f9a4a}
+.skcard.ult{border-left-color:#c77d2a}
+.skcard.equipped{border-color:var(--gold);background:linear-gradient(90deg,rgba(201,162,74,.18),rgba(0,0,0,.28) 60%)}
+.skcard.equipped .sk-tag{color:#1a120a;background:var(--gold);border-color:var(--gold)}
+.sk-equip{margin-top:7px}
+
+/* barra do jogo e botões de toque */
+.skill.ultimate{border-color:var(--gold);box-shadow:0 0 9px rgba(255,190,70,.35)}
+.skill.locked canvas,.tb.locked canvas{filter:grayscale(1) brightness(.4)}
+.skill.locked{border-color:#4a4038;box-shadow:none}
+.tb.locked{border-color:#4a4038!important}
+.skill .lock,.tb .lock{display:none;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;font-size:12px;line-height:1.1;color:#e8dcc0;text-shadow:0 1px 3px #000,0 0 4px #000;pointer-events:none}
+.skill.locked .lock,.tb.locked .lock{display:flex}
+#tb-s4{right:-3px;bottom:122px;width:56px;height:56px;border-color:var(--gold);box-shadow:0 0 10px rgba(255,190,70,.4)}
+#buffs .boon{color:#ffd98a}

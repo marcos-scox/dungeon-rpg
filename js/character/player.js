@@ -4,7 +4,6 @@
 import { MAX_LEVEL, xpForLevel } from './attributes.js';
 import { CLASSES } from './classes.js';
 import { DEFAULT_RACE, RACES, RACIALS } from './races.js';
-import { skillMethods } from './skills.js';
 import { mixin } from '../core/mixin.js';
 import { TAU, angDiff, dist, rand } from '../core/utils.js';
 import { Inventory, bagCapacity } from '../inventory/backpack.js';
@@ -13,6 +12,16 @@ import { SLOTS } from '../inventory/items.js';
 import { circ, ell, ln, setFlash } from '../render/draw-utils.js';
 import { normalizeLook } from '../render/hero-colors.js';
 import { drawHero } from '../render/hero-sprite.js';
+import { drawBoons, drawBoonsBack } from '../render/boon-render.js';
+import { boonMethods } from '../skills/boons.js';
+import { castMethods } from '../skills/cast.js';
+import { archerSkills } from '../skills/cast-archer.js';
+import { mageSkills } from '../skills/cast-mage.js';
+import { racialMethods } from '../skills/cast-racial.js';
+import { ultimateSkills } from '../skills/cast-ultimates.js';
+import { warriorSkills } from '../skills/cast-warrior.js';
+import { comboSkillIds } from '../skills/combo-skills.js';
+import { ULTIMATES } from '../skills/ultimates.js';
 
 export class Player {
   constructor(game, d) {
@@ -28,9 +37,12 @@ export class Player {
     this.equip = { weapon: null, helmet: null, armor: null, boots: null, ring: null };
     if (d.equip) for (const s of SLOTS) if (d.equip[s]) this.equip[s] = d.equip[s];
     this.x = 0; this.y = 0; this.r = 11; this.aim = 0; this.aimHold = 0; this.moveA = 0;
-    this.cds = [0, 0, 0, 0]; this.atkT = 0; this.dodgeCd = 0; this.iframes = 0; this.hurtT = 0; this.lastHit = 99;
+    // três habilidades da combinação de raça e classe; a Ultimate equipada ocupa o quarto espaço e a racial tem controle próprio
+    this.skillIds = comboSkillIds(this.race, this.cls); this.ultimate = ULTIMATES[d.ultimate] && ULTIMATES[d.ultimate].cls === this.cls ? d.ultimate : null;
+    this.boons = new Map(); this.souls = 0;
+    this.cds = [0, 0, 0, 0, 0]; this.atkT = 0; this.dodgeCd = 0; this.iframes = 0; this.hurtT = 0; this.lastHit = 99;
     this.dodge = null; this.dash = null; this.swingT = 0; this.swingMax = 0.2; this.swingDir = 1; this.swingBig = false;
-    this.kb = { x: 0, y: 0 }; this.st = { poison: 0, poisonDps: 0, slow: 0, tick: 0, burn: 0, ignite: 0, igniteDps: 0, igniteTick: 0, scorch: 0 }; this.buffs = { fury: 0, regen: 0, elfstep: 0, stoneskin: 0, nordic: 0, bulwark: 0 }; this.regenTick = 0;
+    this.kb = { x: 0, y: 0 }; this.st = { poison: 0, poisonDps: 0, slow: 0, tick: 0, burn: 0, ignite: 0, igniteDps: 0, igniteTick: 0, scorch: 0 }; this.buffs = { fury: 0, regen: 0, elfstep: 0, stoneskin: 0, nordic: 0 }; this.regenTick = 0;
     this.anim = 0; this.moving = false; this.dead = false; this.skillAnim = 0;
     this.recalc();
     this.hp = d.hp > 0 ? Math.min(d.hp, this.maxHp) : this.maxHp;
@@ -65,7 +77,7 @@ export class Player {
     if (this.mp > this.maxMp) this.mp = this.maxMp;
   }
   rollDmg(mult) {
-    let d = this.power * rand(0.85, 1.15) * mult * this.dmgMult * (this.buffs.fury > 0 ? 1.35 : 1) * (this.buffs.nordic > 0 ? 1.25 : 1);
+    let d = this.power * rand(0.85, 1.15) * mult * this.dmgMult * (this.buffs.fury > 0 ? 1.35 : 1) * (this.buffs.nordic > 0 ? 1.25 : 1) * (1 + this.boonSum('dmgUp'));
     const crit = Math.random() < this.crit; if (crit) d *= 1.75;
     return { dmg: d, crit };
   }
@@ -85,13 +97,14 @@ export class Player {
   // "corta cura" (chamas de Ignara): enquanto st.scorch > 0, toda cura rende só 30%
   get healMult() { return this.st.scorch > 0 ? 0.3 : 1; }
   heal(n) { const h = Math.min(this.maxHp - this.hp, n * this.healMult); if (h <= 0) return; this.hp += h; this.g.addText(this.x, this.y - 24, '+' + Math.round(h), this.st.scorch > 0 ? '#c9a06a' : '#6dff7a', 13); }
-  clearStatus() { const s = this.st; s.poison = 0; s.slow = 0; s.burn = 0; s.ignite = 0; s.igniteDps = 0; s.scorch = 0; this.kb.x = this.kb.y = 0; }
+  clearStatus() { const s = this.st; s.poison = 0; s.slow = 0; s.burn = 0; s.ignite = 0; s.igniteDps = 0; s.scorch = 0; this.clearBoons(); this.kb.x = this.kb.y = 0; }
   update(dt) {
     const g = this.g, inp = g.input;
     if (!g.tickPlayerLavaBurning(dt)) return;
     this.anim += dt; this.skillAnim = Math.max(0, this.skillAnim - dt);
-    for (let i = 0; i < 4; i++) if (this.cds[i] > 0) this.cds[i] -= dt;
-    for (const k of ['regen', 'elfstep', 'stoneskin', 'nordic', 'bulwark']) if (this.buffs[k] > 0) this.buffs[k] -= dt;
+    for (let i = 0; i < this.cds.length; i++) if (this.cds[i] > 0) this.cds[i] -= dt;
+    for (const k of ['regen', 'elfstep', 'stoneskin', 'nordic']) if (this.buffs[k] > 0) this.buffs[k] -= dt;
+    this.updateBoons(dt);
     if (this.buffs.regen > 0) {   // Regeneração (Troll): 35% da vida em 5 s, em pulsos de 0,5 s
       this.regenTick += dt;
       while (this.regenTick >= 0.5) { this.regenTick -= 0.5; this.heal(this.maxHp * RACIALS.regen.heal / (RACIALS.regen.dur * 2)); if (Math.random() < 0.8) g.particle(this.x + rand(-8, 8), this.y - rand(0, 16), 0, -40, 0.6, 2.5, '#6dff7a'); }
@@ -125,10 +138,8 @@ export class Player {
     let vx = 0, vy = 0;
     if (this.dash) {
       const d = this.dash; d.t -= dt; vx = Math.cos(d.a) * d.speed; vy = Math.sin(d.a) * d.speed; this.moving = true;
-      for (const e of g.enemies) {
-        if (e.dead || d.hit.has(e)) continue;
-        if (dist(this.x, this.y, e.x, e.y) < this.r + e.r + 10) { d.hit.add(e); const r = this.rollDmg(1.8); g.hitEnemy(e, r.dmg, { crit: r.crit, stun: 0.9, knock: 280, ang: d.a }); g.shake(4); }
-      }
+      this.dashTick();
+      if (Math.random() < 0.7) g.effects.push({ type: 'ghost', x: this.x, y: this.y, aim: this.aim, cls: this.cls, race: this.race, look: this.look, weapon: this.weapon, t: 0.22, max: 0.22 });
       if (Math.random() < 0.8) g.particle(this.x + rand(-6, 6), this.y + rand(-8, 8), -vx * 0.1, -vy * 0.1, 0.3, 3, '#ffb04a');
       if (d.t <= 0) this.dash = null;
     } else if (this.dodge) {
@@ -151,15 +162,17 @@ export class Player {
   attack(src) {
     const g = this.g, a = g.aimFor(src);
     this.aim = a; this.aimHold = 0.35;
-    this.atkT = this.C.atkCd / this.aspd / (this.buffs.fury > 0 ? 1.15 : 1) / (this.buffs.nordic > 0 ? 1.10 : 1);
+    this.atkT = this.C.atkCd / this.aspd / (this.buffs.fury > 0 ? 1.15 : 1) / (this.buffs.nordic > 0 ? 1.10 : 1) / (1 + this.boonSum('aspdUp'));
     if (this.cls === 'warrior') {
       this.swingT = this.swingMax = 0.2; this.swingDir *= -1; this.swingBig = false;
       g.sound.play('swing');
       this.melee(a, this.C.range, 2.1, 1, 150, {});
     } else {
       const r = this.rollDmg(1), mage = this.cls === 'mage';
+      if (mage) this.avatarNext();
+      const el = this.elementBonus(), av = this.boon('elemental_avatar');
       this.swingT = this.swingMax = 0.14;
-      g.shoot({ x: this.x + Math.cos(a) * 16, y: this.y - 2 + Math.sin(a) * 16, a, speed: mage ? 520 : 720, r: mage ? 6 : 4, dmg: r.dmg, crit: r.crit, owner: 'p', kind: mage ? 'arcane' : 'arrow', life: mage ? 0.85 : 0.75 });
+      g.shoot({ x: this.x + Math.cos(a) * 16, y: this.y - 2 + Math.sin(a) * 16, a, speed: mage ? 520 : 720, r: mage ? 6 : 4, dmg: r.dmg, crit: r.crit, owner: 'p', kind: mage ? 'arcane' : 'arrow', life: mage ? 0.85 : 0.75, burn: el.burn ? r.dmg * el.burn : 0, explode: av ? 46 : 0, fx: av ? { stun: el.stun, slow: el.slow, color: ['#ff7a2a', '#7fd8ff', '#ffe04a'][av.element], quietBlast: true } : null });
       g.sound.play(mage ? 'bolt' : 'arrow');
     }
   }
@@ -192,11 +205,12 @@ export class Player {
     if (this.buffs.fury > 0) { const p = 0.5 + Math.sin(this.anim * 8) * 0.25; const gr = g.createRadialGradient(0, 0, 4, 0, 0, 24); gr.addColorStop(0, `rgba(255,60,20,${0.35 * p})`); gr.addColorStop(1, 'rgba(255,60,20,0)'); g.fillStyle = gr; circ(g, 0, 0, 24); }
     if (this.buffs.nordic > 0) { const p = 0.55 + Math.sin(this.anim * 10) * 0.25; const gr = g.createRadialGradient(0, -4, 4, 0, -4, 28); gr.addColorStop(0, `rgba(255,90,40,${0.4 * p})`); gr.addColorStop(1, 'rgba(120,160,255,0)'); g.fillStyle = gr; circ(g, 0, -4, 28); }
     if (this.buffs.regen > 0) { g.strokeStyle = `rgba(110,255,120,${0.35 + Math.sin(this.anim * 6) * 0.15})`; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 10, 15, 6, 0, 0, TAU); g.stroke(); }
+    drawBoonsBack(g, this);
     setFlash(this.hurtT > 0.1);
     drawHero(g, this.cls, { t: this.anim, moving: this.moving, aim: this.aim, moveA: this.moveA, swing: this.swingT > 0 ? 1 - this.swingT / this.swingMax : -1, dir: this.swingDir, big: this.swingBig, skill: this.skillAnim > 0, hurt: this.hurtT > 0.1, race: this.race, look: this.look, weapon: this.weapon });
     setFlash(false);
     if (this.buffs.stoneskin > 0) { g.fillStyle = 'rgba(140,130,115,.32)'; ell(g, 0, -4, 13, 17); g.strokeStyle = 'rgba(200,190,170,.55)'; g.lineWidth = 1.2; ln(g, -6, -14, -2, -6); ln(g, -2, -6, -5, 2); ln(g, 5, -10, 3, -2); }
-    if (this.buffs.bulwark > 0) { g.strokeStyle = `rgba(255,211,106,${0.55 + Math.sin(this.anim * 9) * 0.2})`; g.lineWidth = 2.5; g.beginPath(); g.arc(0, -4, 19, 0, TAU); g.stroke(); }
+    drawBoons(g, this);
     if (this.st.poison > 0) { g.fillStyle = 'rgba(100,255,80,.18)'; circ(g, 0, -4, 14); }
     if (this.st.slow > 0) { g.strokeStyle = 'rgba(230,230,230,.45)'; g.lineWidth = 1; for (let i = 0; i < 4; i++) ln(g, -12 + i * 6, -14, -9 + i * 6, 10); }
     if (this.st.scorch > 0) { g.strokeStyle = `rgba(255,120,40,${0.35 + Math.sin(this.anim * 9) * 0.15})`; g.lineWidth = 1.5; g.beginPath(); g.ellipse(0, 10, 13, 5, 0, 0, TAU); g.stroke(); }
@@ -205,4 +219,4 @@ export class Player {
 }
 
 // cada sistema acrescenta seus métodos à classe (ver docs/DEVELOPMENT.md)
-mixin(Player, skillMethods, equipmentMethods);
+mixin(Player, boonMethods, castMethods, racialMethods, warriorSkills, mageSkills, archerSkills, ultimateSkills, equipmentMethods);

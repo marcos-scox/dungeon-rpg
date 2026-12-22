@@ -1,5 +1,5 @@
 /**
- * Efeitos visuais: partículas, textos flutuantes, avisos de ataque, zonas e tremor de tela.
+ * Efeitos visuais: partículas, textos flutuantes, avisos de ataque e tremor de tela.
  */
 import { TAU, chance, dist, rand } from '../core/utils.js';
 
@@ -31,19 +31,6 @@ export const effectMethods = {
       t.t -= dt; if (t.t <= 0) { t.done = true; if (t.onEnd) t.onEnd(); }
     }
     if (this.telegraphs.some(t => t.done)) this.telegraphs = this.telegraphs.filter(t => !t.done);
-  },
-  updateZones(dt) {
-    const p = this.player;
-    for (const z of this.zones) {
-      z.t -= dt; z.tick -= dt;
-      if (z.tick <= 0) {
-        z.tick = 0.25;
-        for (let i = 0; i < 6; i++) { const a = rand(0, TAU), r = Math.sqrt(Math.random()) * z.r; this.effects.push({ type: 'fallArrow', x: z.x + Math.cos(a) * r, y: z.y + Math.sin(a) * r, t: 0.22, max: 0.22 }); }
-        for (const e of this.enemies) if (!e.dead && dist(e.x, e.y, z.x, z.y) < z.r + e.r) { const r = p.rollDmg(0.75); this.hitEnemy(e, r.dmg, { crit: r.crit }); }
-        this.sound.play('arrow');
-      }
-    }
-    if (this.zones.some(z => z.t <= 0)) this.zones = this.zones.filter(z => z.t > 0);
   },
   particle(x, y, vx, vy, life, size, color, grav) { if (this.particles.length > 750) return; this.particles.push({ x, y, vx, vy, t: life, max: life, s: size, c: color, gr: grav || 0 }); },
   updateParticles(dt) {

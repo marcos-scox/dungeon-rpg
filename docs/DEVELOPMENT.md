@@ -15,7 +15,8 @@
 | `js/main.js` | Cria o `Game` |
 | `js/core/` | `game.js` (classe Game, laço, estados, teclado), `session.js` (fluxo de jogo), `physics.js` (movimento e colisão), `input.js` (teclado, mouse e toque), `game-state.js` (estado inicial), `utils.js`, `encoding.js`, `mixin.js` |
 | `js/audio/` | `sound.js`: Web Audio API |
-| `js/character/` | `player.js` (classe Player), `races.js`, `classes.js`, `attributes.js`, `skills.js` (dados e execução das habilidades) |
+| `js/character/` | `player.js` (classe Player), `races.js`, `classes.js`, `attributes.js` |
+| `js/skills/` | habilidades: dados (`combo-skills.js`, `ultimates.js`), execução (`cast-*.js`), fortalecimentos, áreas e criações no mapa |
 | `js/combat/` | `combat.js`, `damage.js`, `projectiles.js`, `enemies.js`, `bosses.js`, `realm-powers.js` (poderes dos reinos), `hazards.js` (perigos de chão) |
 | `js/dungeon/` | `dungeon.js` (classe Dungeon), `map-generator.js`, `fog-of-war.js`, `exploration.js` (atlas), `dungeons.js` (dados), `tiles.js` |
 | `js/inventory/` | `items.js`, `backpack.js`, `equipment.js`, `loot.js` |
@@ -68,9 +69,11 @@ Dentro desses métodos, `this` é a instância da classe, como em qualquer méto
 - **Raça:**
   1. em `character/races.js`, adicione a raça em `RACES` (com `mods`, `racial`, `skin`, `scale`, textos) e em `RACE_ORDER`;
   2. crie a habilidade em `RACIALS`;
-  3. implemente o efeito em `castRacial` (`character/skills.js`) e, se for um efeito contínuo, em `Player.update`, `damagePlayer` ou `rollDmg`;
+  3. implemente o efeito em `castRacial` (`skills/cast-racial.js`) e, se for um efeito contínuo, em `Player.update`, `damagePlayer` ou `rollDmg`;
   4. desenhe os traços em `drawRaceFeatures` (`render/hero-sprite.js`).
-- **Habilidade de classe:** adicione os dados em `SKILLS` e o método `sk_<id>` em `character/skills.js`, depois troque o id na lista `skills` da classe em `character/classes.js`. O ícone fica em `drawIcon` (`ui/icons.js`).
+- **Habilidade:** dados em `COMBO_SKILLS` e id em `COMBOS` (`skills/combo-skills.js`), método `sk_<id>` em `skills/cast-<classe>.js` e ícone `sk_<id>` em `ui/skill-icons.js`. Raça ou classe nova precisa de uma entrada em `COMBOS`.
+- **Ultimate:** dados em `ULTIMATES` (com `cls` e `source`), método `sk_<id>` em `skills/cast-ultimates.js` e ícone `ul_<id>`. Uma forma de descoberta nova entra em `ULTIMATE_SOURCES` e em `progression/ultimate-discovery.js`.
+- **Criação no mapa** (totem, armadilha...): comportamento em `FIELD_UPDATE` (`skills/fields.js`) e desenho em `FIELDS` (`render/skill-render.js`).
 - **Classe:**
   1. adicione a classe em `CLASSES` e `CLASS_ORDER`;
   2. crie as armas em `WEAPON_BASES` e os lendários em `LEGENDARY` (`inventory/items.js`);
@@ -92,6 +95,9 @@ Dentro desses métodos, `this` é a instância da classe, como em qualquer méto
 # 1. imports, exportações e dependências circulares (Node.js 18+)
 node tools/check-modules.mjs
 
+# 1b. habilidades: 15 combinações, Ultimates, limites e migração de saves
+node tools/check-skills.mjs
+
 # 2. (opcional) nomes não definidos e importações inválidas com ESLint
 npx eslint@8 --no-eslintrc --env browser,es2022 --parser-options=ecmaVersion:2022 --parser-options=sourceType:module \
   --rule "no-undef: error" --rule "no-import-assign: error" --rule "no-unused-vars: warn" "js/**/*.js"
@@ -103,7 +109,7 @@ python -m http.server 8000
 ### Roteiro de testes manuais
 
 1. Criar um personagem de cada classe com raças diferentes. A prévia de atributos deve mudar ao trocar a raça.
-2. Entrar na primeira masmorra: mover, atacar, usar as habilidades `1` a `3` e a racial `4`, esquivar e usar poções.
+2. Entrar na primeira masmorra: mover, atacar, usar as habilidades `1` a `3`, a Ultimate `4` (depois de descoberta) e a racial `V`, esquivar e usar poções.
 3. Abrir baús, pegar itens, equipar e vender (no acampamento).
 4. Explorar parte de um andar, voltar ao acampamento e entrar de novo. O atlas (`M`) deve mostrar o que já foi descoberto.
 5. Comprar no mercado; testar a falta de ouro e a mochila cheia.

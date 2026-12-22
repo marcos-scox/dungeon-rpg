@@ -23,6 +23,10 @@ import { atlasRenderMethods } from '../render/atlas-render.js';
 import { effectMethods } from '../render/effects.js';
 import { hazardMethods } from '../combat/hazards.js';
 import { rendererMethods } from '../render/renderer.js';
+import { skillRenderMethods } from '../render/skill-render.js';
+import { areaMethods } from '../skills/area.js';
+import { fieldMethods } from '../skills/fields.js';
+import { ultimateDiscoveryMethods } from '../progression/ultimate-discovery.js';
 import { UI } from '../ui/ui.js';
 import { survivalMethods } from '../world/survival.js';
 import { npcMethods } from '../world/npcs.js';
@@ -64,7 +68,7 @@ export class Game {
     else this.ui.showClassSelect(true);
   }
   applySettings(s) { s = sanitizeSettings(s); this.sound.setSfx(s.sfx); this.sound.setMusic(s.music); this.ui.updateSoundLabels(); }
-  clearWorld() { this.enemies = []; this.projectiles = []; this.effects = []; this.particles = []; this.texts = []; this.drops = []; this.telegraphs = []; this.zones = []; this.hazards = []; this.npcs = []; }
+  clearWorld() { this.enemies = []; this.projectiles = []; this.effects = []; this.particles = []; this.texts = []; this.drops = []; this.telegraphs = []; this.fields = []; this.trial = null; this.hazards = []; this.npcs = []; }
   saveSettings() { this.save('settings', true); }
   resize() {
     // O mundo aberto tem muitos detalhes; em telas HiDPI a resolução nativa
@@ -120,7 +124,8 @@ export class Game {
       if (c === 'KeyC') { ui.toggleModal('char'); return; }
       if (c === 'KeyM' || c === 'Tab') { ui.toggleModal('map'); return; }
       if (this.modal) return;
-      if (c === 'Digit4' || c === 'Numpad4') this.castRacial('key');
+      if (c === 'Digit4' || c === 'Numpad4') this.castUltimate('key');
+      else if (c === 'KeyV' || c === 'KeyX') this.castRacial('key');
       else if (c === 'Digit1' || c === 'Numpad1') this.castSkill(0, 'key');
       else if (c === 'Digit2' || c === 'Numpad2') this.castSkill(1, 'key');
       else if (c === 'Digit3' || c === 'Numpad3') this.castSkill(2, 'key');
@@ -160,7 +165,8 @@ export class Game {
     this.updateProjectiles(dt);
     this.updateEffects(dt);
     this.updateTelegraphs(dt);
-    this.updateZones(dt);
+    this.updateFields(dt);
+    this.updateTrial(dt);
     this.updateHazards(dt);
     this.updateParticles(dt);
     this.updateDrops(dt);
@@ -183,4 +189,4 @@ export class Game {
 }
 
 // cada sistema acrescenta seus métodos à classe (ver docs/DEVELOPMENT.md)
-mixin(Game, gameSaveMethods, explorationMethods, progressionMethods, sessionMethods, survivalMethods, combatMethods, lootMethods, physicsMethods, damageMethods, projectileMethods, effectMethods, hazardMethods, rendererMethods, marketMethods, atlasRenderMethods, npcMethods);
+mixin(Game, areaMethods, fieldMethods, skillRenderMethods, ultimateDiscoveryMethods, gameSaveMethods, explorationMethods, progressionMethods, sessionMethods, survivalMethods, combatMethods, lootMethods, physicsMethods, damageMethods, projectileMethods, effectMethods, hazardMethods, rendererMethods, marketMethods, atlasRenderMethods, npcMethods);

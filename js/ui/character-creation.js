@@ -4,9 +4,9 @@
 import { CLASSES, CLASS_ORDER } from '../character/classes.js';
 import { Player } from '../character/player.js';
 import { RACES, RACE_ORDER, RACIALS, raceModsText } from '../character/races.js';
-import { SKILLS } from '../character/skills.js';
 import { $, esc } from '../core/utils.js';
 import { preloadHeroSprites } from '../render/hero-sprite.js';
+import { COMBO_SKILLS, SKILL_LEVELS, comboSkillIds } from '../skills/combo-skills.js';
 import { paintIcon } from './icons.js';
 
 // métodos de UI definidos neste módulo (instalados na classe com mixin())
@@ -45,10 +45,10 @@ export const creationMethods = {
     }
     const cw = $('class-cards'); cw.innerHTML = '';
     for (const id of CLASS_ORDER) {
-      const C = CLASSES[id];
+      const C = CLASSES[id], skills = comboSkillIds(this.selRace, id).map(k => COMBO_SKILLS[k]);   // mudam com a raça escolhida
       const card = mkCard('cls', id, `<div class="ph"><canvas class="por" width="108" height="108"></canvas><div><div class="pn">${C.name}</div><div class="pr">${esc(C.role)}</div></div></div>
         <div class="pd">${esc(C.desc)}</div>
-        <div class="lbl">Habilidades</div>${C.skills.map((s, i) => `<div class="ab"><canvas width="60" height="60" data-icon="${SKILLS[s].icon}"></canvas><div><b>${SKILLS[s].name}</b> <span class="muted">[${i + 1}] · mana ${SKILLS[s].cost} · ${SKILLS[s].cd} s</span></div></div>`).join('')}
+        <div class="lbl">Habilidades com ${RACES[this.selRace].name}</div>${skills.map((S, i) => `<div class="ab"><canvas width="60" height="60" data-icon="${S.icon}"></canvas><div><b>${S.name}</b> <span class="muted">[${i + 1}] · nível ${SKILL_LEVELS[i]}</span></div></div>`).join('')}
         <div class="lbl">Vantagens</div><ul>${li(C.pros, 'up')}</ul><div class="lbl">Desvantagens</div><ul>${li(C.cons, 'down')}</ul>`, id === this.selClass);
       cw.appendChild(card);
       this.drawPortrait(card.querySelector('canvas.por'), id, 0, this.selRace);
@@ -70,7 +70,7 @@ export const creationMethods = {
       row('Crítico', p.crit, b.crit, 100), row('Velocidade', p.speed, b.speed), row('Resistência', p.res, b.res, 100),
     ].join('');
     const ab = (icon, name, meta, cls2) => `<div class="${cls2 || ''}"><canvas width="48" height="48" data-icon="${icon}"></canvas><span>${name}</span><span class="k">${meta}</span></div>`;
-    $('pv-abil').innerHTML = ab(C.attack.icon, C.attack.name, 'ataque básico') + C.skills.map((s, i) => ab(SKILLS[s].icon, SKILLS[s].name, `[${i + 1}] mana ${SKILLS[s].cost} · ${SKILLS[s].cd} s`)).join('') + ab(A.icon, A.name, `[4] racial · ${A.cd} s`, 'rac');
+    $('pv-abil').innerHTML = ab(C.attack.icon, C.attack.name, 'ataque básico') + comboSkillIds(race, cls).map((k, i) => ab(COMBO_SKILLS[k].icon, COMBO_SKILLS[k].name, `[${i + 1}] nível ${SKILL_LEVELS[i]}`)).join('') + ab(A.icon, A.name, `[V] racial · ${A.cd} s`, 'rac');
     $('pv-abil').querySelectorAll('canvas[data-icon]').forEach(cv => paintIcon(cv, cv.dataset.icon, '#ffffff'));
   },
 };

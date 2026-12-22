@@ -2,9 +2,11 @@
  * HUD durante a exploração: barras, habilidades, recargas, efeitos ativos e barra do chefe.
  */
 import { xpForLevel } from '../character/attributes.js';
-import { SKILLS } from '../character/skills.js';
 import { $, clamp, fmt, fmtTime } from '../core/utils.js';
 import { survivalRealmMultiplier } from '../world/world-data.js';
+import { CD_RACIAL, CD_ULTIMATE } from '../skills/cast.js';
+import { SKILL_LEVELS, skillDamageText } from '../skills/combo-skills.js';
+import { ultimateAllowedIn } from '../skills/ultimates.js';
 import { paintIcon } from './icons.js';
 
 // métodos de UI definidos neste módulo (instalados na classe com mixin())
@@ -35,21 +37,26 @@ export const hudMethods = {
     };
     mkSkill(C.attack.icon, 'Clique', null, () => { if (g.canAct() && p.atkT <= 0) p.attack('button'); }, 'attack', `${C.attack.name} — ${C.attack.desc}`);
     sep();
-    C.skills.forEach((id, i) => {
-      const S = SKILLS[id], el = mkSkill(S.icon, String(i + 1), S.cost, () => g.castSkill(i, 'button'), '', `${S.name} — ${S.desc} (Mana ${S.cost}, recarga ${S.cd}s)`);
-      el.id = 'sk-' + i;
-      this.skillEls.push({ root: el, cd: el.querySelector('.cd'), cdt: el.querySelector('.cdt'), i, S });
-    });
-    const A = p.racial, RS = { cd: A.cd, cost: 0, name: A.name };
-    const rel = mkSkill(A.icon, '4', null, () => g.castRacial('button'), 'racial', `${A.name} (habilidade racial: ${p.R.name}) — ${A.desc} (recarga ${A.cd}s)`);
-    rel.id = 'sk-3'; this.skillEls.push({ root: rel, cd: rel.querySelector('.cd'), cdt: rel.querySelector('.cdt'), i: 3, S: RS, racial: true });
+    // espaços 1 a 4: três habilidades da combinação e a Ultimate; os bloqueados mostram o que falta
+    for (let i = 0; i <= CD_ULTIMATE; i++) {
+      const ult = i === CD_ULTIMATE, S = p.skillAt(i), open = p.skillUnlocked(i) && (!ult || ultimateAllowedIn(g.mode)), key = String(i + 1);
+      const title = S ? `${S.name} — ${S.desc} (${skillDamageText(S)}, mana ${p.skillCost(S)}, recarga ${p.skillCd(S).toFixed(1)} s)` + (open ? '' : ' — ' + p.skillBlock(i)) : p.skillBlock(i);
+      const lock = open ? '' : ult ? (S ? 'só masmorras' : '🔒') : 'Nv ' + SKILL_LEVELS[i], icon = S ? S.icon : 'ul_unknown';
+      const el = mkSkill(icon, key, open ? p.skillCost(S) : null, () => g.castSkill(i, 'button'), (ult ? 'ultimate ' : '') + (open ? '' : 'locked'), title);
+      el.id = 'sk-' + i; if (lock) el.insertAdjacentHTML('beforeend', `<span class="lock">${lock}</span>`);
+      const tb = $('tb-s' + key); tb.classList.toggle('locked', !open); tb.querySelector('.lock').textContent = lock; tb.setAttribute('aria-label', S ? S.name : 'Ultimate bloqueada'); paintIcon(tb.querySelector('canvas'), icon, '#ffffff');
+      for (const root of [el, tb]) this.skillEls.push({ root, cd: root.querySelector('.cd'), cdt: root.querySelector('.cdt'), i, max: S ? () => p.skillCd(S) : () => 1, cost: S && open ? () => p.skillCost(S) : () => 0 });
+    }
+    sep();
+    // habilidade racial: controle próprio, fora dos quatro espaços
+    const A = p.racial, rel = mkSkill(A.icon, 'V', null, () => g.castRacial('button'), 'racial', `${A.name} (habilidade racial: ${p.R.name}) — ${A.desc} (recarga ${A.cd}s)`);
+    rel.id = 'sk-racial'; paintIcon($('tb-racial').querySelector('canvas'), A.icon, '#ffffff'); $('tb-racial').setAttribute('aria-label', A.name);
+    for (const root of [rel, $('tb-racial')]) this.skillEls.push({ root, cd: root.querySelector('.cd'), cdt: root.querySelector('.cdt'), i: CD_RACIAL, max: () => A.cd, cost: () => 0 });
     sep();
     this.dodgeEl = mkSkill('dodge', 'Shift', null, () => g.dodge(), '', 'Esquiva — fica invulnerável por um instante');
     this.hpEl = mkSkill('potion_hp', 'Q', null, () => g.quickPotion('hp_potion'), '', 'Poção de Vida');
     this.mpEl = mkSkill('potion_mp', 'R', null, () => g.quickPotion('mp_potion'), '', 'Poção de Mana');
     paintIcon($('tb-attack').querySelector('canvas'), C.attack.icon, '#ffffff');
-    C.skills.forEach((id, i) => { const b = $('tb-s' + (i + 1)); paintIcon(b.querySelector('canvas'), SKILLS[id].icon, '#ffffff'); this.skillEls.push({ root: b, cd: b.querySelector('.cd'), cdt: b.querySelector('.cdt'), i, S: SKILLS[id] }); });
-    { const b = $('tb-s4'); paintIcon(b.querySelector('canvas'), A.icon, '#ffffff'); this.skillEls.push({ root: b, cd: b.querySelector('.cd'), cdt: b.querySelector('.cdt'), i: 3, S: RS, racial: true }); }
     paintIcon($('tb-dodge').querySelector('canvas'), 'dodge', '#ffffff');
     paintIcon($('tb-hp').querySelector('canvas'), 'potion_hp', '#ffffff');
     paintIcon($('tb-mp').querySelector('canvas'), 'potion_mp', '#ffffff');
@@ -79,7 +86,9 @@ export const hudMethods = {
     tog('pts', E['hud-points'], 'hidden', !(p.points > 0));
     let buffs = '';
     if (p.buffs.fury > 0) buffs += `<span class="buff">Fúria ${Math.ceil(p.buffs.fury)}s</span>`;
-    for (const [k, n] of [['bulwark', 'Defesa Absoluta'], ['regen', 'Regeneração'], ['elfstep', 'Passo Élfico'], ['stoneskin', 'Pele de Pedra'], ['nordic', 'Fúria Nórdica']]) if (p.buffs[k] > 0) buffs += `<span class="buff">${n} ${Math.ceil(p.buffs[k])}s</span>`;
+    for (const [k, n] of [['regen', 'Regeneração'], ['elfstep', 'Passo Élfico'], ['stoneskin', 'Pele de Pedra'], ['nordic', 'Fúria Nórdica']]) if (p.buffs[k] > 0) buffs += `<span class="buff">${n} ${Math.ceil(p.buffs[k])}s</span>`;
+    for (const b of p.boons.values()) buffs += `<span class="buff boon">${b.name}${b.quiet ? '' : ' ' + Math.ceil(b.t) + 's'}${b.shield > 0 ? ' · ⛨' + Math.ceil(b.shield) : ''}${b.counter ? ' ×' + b.counter.hits : ''}</span>`;
+    if (p.souls > 0) buffs += `<span class="buff boon">Almas ${p.souls}</span>`;
     if (p.st.poison > 0) buffs += `<span class="buff poison">Envenenado</span>`;
     if (p.st.ignite > 0 || p.st.burn > 0) buffs += `<span class="buff poison">Em chamas</span>`;
     if (p.st.scorch > 0) buffs += `<span class="buff slow">Cura cortada</span>`;
@@ -103,10 +112,10 @@ export const hudMethods = {
       set('survrecord', E['survival-record'], 'text', `Recorde ${fmt(g.progress.survival ? g.progress.survival.bestScore : 0)} pts`);
     }
     for (const s of this.skillEls) {
-      const max = s.racial ? s.S.cd : s.S.cd * (1 - p.cdr), k = clamp(p.cds[s.i] / max, 0, 1);
+      const k = clamp(p.cds[s.i] / s.max(), 0, 1);
       set('cd' + s.root.id, s.cd, 'height', (k * 100).toFixed(1) + '%');
       if (s.cdt) set('cdt' + s.root.id, s.cdt, 'text', p.cds[s.i] > 0 ? Math.ceil(p.cds[s.i]).toString() : '');
-      tog('nm' + s.root.id, s.root, 'nomana', p.mp < s.S.cost);
+      tog('nm' + s.root.id, s.root, 'nomana', p.mp < s.cost());
     }
     const dk = p.dodgeCd > 0 ? clamp(p.dodgeCd / (p.dodgeMax || 1), 0, 1) : 0;
     if (this.dodgeEl) set('dodge', this.dodgeEl.querySelector('.cd'), 'height', (dk * 100).toFixed(1) + '%');

@@ -136,6 +136,7 @@ export const explorationMethods = {
     if (p.hp <= 0) p.hp = p.maxHp;
     // retomada: restaura o estado da visita (inimigos, itens no chão, posição) deste mesmo andar
     if (restore) this.restoreFloor(restore);
+    this.placeRelics();
     this.cam.x = p.x - this.viewW / 2; this.cam.y = p.y - this.viewH / 2;
     this.ptx = -1; this.fovDirty = true; this.mmDirty = true; this.mmFor = null;
     this.state = 'play'; this.paused = false; this.modal = null; this.interactable = null; this.input.releaseAll();
@@ -152,6 +153,7 @@ export const explorationMethods = {
     if (it.type === 'npc') this.talkTo(it.obj);
     else if (it.type === 'cartographer') this.activateCartographer(it.obj);
     else if (it.type === 'chest') this.openChest(it.obj);
+    else if (it.type === 'relic') this.useRelic(it.obj);
     else if (it.type === 'stairs') this.nextFloor();
     else if (it.type === 'portal') this.usePortal();
     else if (it.type === 'sanctuary') this.activateSanctuary(it.obj);
@@ -161,8 +163,9 @@ export const explorationMethods = {
     if (!p.dead) {
       for (const n of this.npcs || []) { const d = dist(p.x, p.y, n.x, n.y); if (d < bd) { bd = d; best = { type: 'npc', obj: n, label: 'Conversar com ' + n.name }; } }
       for (const c of D.chests) if (!c.open) { const d = dist(p.x, p.y, c.x, c.y); if (d < bd) { bd = d; best = { type: 'chest', obj: c, label: c.ornate ? 'Abrir baú ornamentado' : 'Abrir baú' }; } }
+      if (!this.trial) for (const r of D.relics || []) { const d = dist(p.x, p.y, r.x, r.y); if (d < bd) { bd = d; best = { type: 'relic', obj: r, label: this.relicLabel(r) }; } }
       if (D.stairs) { const d = dist(p.x, p.y, D.stairs.x, D.stairs.y); if (d < 42 && d < bd) { bd = d; best = { type: 'stairs', label: 'Descer as escadas' }; } }
-      if (D.portal) { const d = dist(p.x, p.y, D.portal.x, D.portal.y); if (d < 46 && d < bd) { bd = d; best = { type: 'portal', label: D.portal.toCamp ? 'Atravessar o portal (voltar ao acampamento)' : 'Atravessar o portal (próximo andar)' }; } }
+      if (D.portal && !this.trial) { const d = dist(p.x, p.y, D.portal.x, D.portal.y); if (d < 46 && d < bd) { bd = d; best = { type: 'portal', label: D.portal.toCamp ? 'Atravessar o portal (voltar ao acampamento)' : 'Atravessar o portal (próximo andar)' }; } }
       if (D.isOpenWorld && this.mode === 'survival' && this.survivalRun) for (const lm of D.landmarks || []) {
         if (D.landmarkState.has(lm.id)) continue; const d = dist(p.x, p.y, lm.x, lm.y); if (d < 55 && d < bd) { bd = d; best = { type: 'cartographer', obj: lm, label: 'Registrar no Marco do Cartógrafo' }; }
       }

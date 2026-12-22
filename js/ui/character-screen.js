@@ -3,12 +3,10 @@
  */
 import { ATTR_INFO, xpForLevel } from '../character/attributes.js';
 import { raceModsText } from '../character/races.js';
-import { SKILLS } from '../character/skills.js';
 import { $, esc, fmt, fmtTime } from '../core/utils.js';
 import { ACHIEVEMENTS, QUESTS } from '../progression/achievements.js';
 import { heroParts, normalizeLook, partMap } from '../render/hero-colors.js';
 import { drawHero, heroFrame } from '../render/hero-sprite.js';
-import { paintIcon } from './icons.js';
 import { dmgRange } from './inventory-screen.js';
 
 // cores prontas de cada tipo de peça
@@ -50,11 +48,7 @@ export const characterScreenMethods = {
       ['Regeneração de vida', p.hregen.toFixed(1) + '/s'], ['Redução de recarga', Math.round(p.cdr * 100) + '%'], ['Roubo de vida', Math.round(p.leech * 100) + '%'],
       ['Resistência', Math.round(p.res * 100) + '% (projéteis, magia, veneno, lentidão)'],
     ].map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('');
-    const sk = $('char-skills'); sk.innerHTML = '';
-    const addSk = (icon, name, meta, desc) => { const r = document.createElement('div'); r.className = 'sk-row'; const cv = document.createElement('canvas'); cv.width = 80; cv.height = 80; paintIcon(cv, icon, '#ffffff'); r.appendChild(cv); r.insertAdjacentHTML('beforeend', `<div><div class="skn">${name}</div><div class="skc">${meta}</div><div class="skd">${desc}</div></div>`); sk.appendChild(r); };
-    addSk(p.C.attack.icon, p.C.attack.name, 'Ataque básico · sem custo', p.C.attack.desc);
-    p.C.skills.forEach((id, i) => { const S = SKILLS[id]; addSk(S.icon, `${S.name} <span class="muted small">[${i + 1}]</span>`, `Mana ${S.cost} · Recarga ${(S.cd * (1 - p.cdr)).toFixed(1)} s`, S.desc); });
-    addSk(p.racial.icon, `${p.racial.name} <span class="muted small">[4]</span>`, `Habilidade racial (${p.R.name}) · sem custo · Recarga ${p.racial.cd} s`, p.racial.desc);
+    this.renderSkills();
     const s = g.stats;
     $('char-quests').innerHTML = QUESTS.map(q => {
       const st = g.quests[q.id], cls = !st ? 'locked' : st.state;

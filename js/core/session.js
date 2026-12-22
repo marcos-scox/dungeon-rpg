@@ -7,6 +7,7 @@ import { RACES } from '../character/races.js';
 import { defaultProgress, defaultStats, newWorldSeed } from './game-state.js';
 import { chance, rand } from './utils.js';
 import { DUNGEONS } from '../dungeon/dungeons.js';
+import { SKILL_LEVELS } from '../skills/combo-skills.js';
 import { generateMarket } from '../economy/shop-generator.js';
 import { makeConsumable, makeEquipment } from '../inventory/items.js';
 import { newCharId } from '../persistence/save-format.js';
@@ -54,7 +55,7 @@ export const sessionMethods = {
     const p = this.player; p.dead = false; p.hp = p.maxHp; p.mp = p.maxMp; p.clearStatus(); p.dash = p.dodge = null;
     if (!this.market) { this.market = generateMarket(p); this.marketPerf = performance.now(); }
     this.input.releaseAll();
-    this.ui.showCamp(); this.save('camp', true);
+    this.ui.showCamp(); this.announceUltimates(); this.save('camp', true);
   },
   startRun(di) {
     if (!this.player || di > this.progress.unlocked || this.transitioning) return;
@@ -123,6 +124,8 @@ export const sessionMethods = {
   onLevelUp() {
     const p = this.player; this.sound.play('levelup');
     this.ui.banner(`Nível ${p.level}!`, `+3 pontos de atributo — abra Personagem (C)`);
+    const n = SKILL_LEVELS.indexOf(p.level); if (n > 0) this.toast(`Nova habilidade: ${p.skillAt(n).name} (tecla ${n + 1})`, 'boss');
+    this.ui.refreshSkills();
     this.effects.push({ type: 'ring', x: p.x, y: p.y, r0: 10, r1: 90, t: 0.7, max: 0.7, color: '#ffd24a', w: 8, light: 1 });
     for (let i = 0; i < 30; i++) this.particle(p.x + rand(-14, 14), p.y + rand(-10, 10), rand(-30, 30), rand(-120, -40), rand(0.6, 1.2), rand(2, 4), chance(0.5) ? '#ffd24a' : '#fff3b0');
     this.save('levelup', true);
@@ -134,7 +137,7 @@ export const sessionMethods = {
     const info = { dungeon: this.run ? this.run.dungeon : 0, floor: this.run ? this.run.floor : 1, by: this.killedBy, lost };
     this.syncDiscovery();   // morrer nunca apaga o mapa descoberto
     this.lastDeath = info; this.run = null; this.state = 'dead';
-    p.hp = p.maxHp; p.mp = p.maxMp; p.st.poison = 0; p.st.slow = 0; p.buffs.fury = 0;
+    p.hp = p.maxHp; p.mp = p.maxMp; p.st.poison = 0; p.st.slow = 0; p.buffs.fury = 0; p.clearBoons();
     this.floorState = null;
     this.save('death', true);
     this.ui.showDeath(info);

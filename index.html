@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="css/interface.css">
 <link rel="stylesheet" href="css/market.css">
 <link rel="stylesheet" href="css/combat.css">
+<link rel="stylesheet" href="css/skills.css">
 <link rel="stylesheet" href="css/inventory.css">
 <link rel="stylesheet" href="css/responsive.css">
 </head>
@@ -65,10 +66,11 @@
     <div id="joy-zone"><div id="joy-base"><div id="joy-knob"></div></div></div>
     <div id="touch-actions">
       <button class="tb" id="tb-attack"><canvas width="96" height="96"></canvas></button>
-      <button class="tb" id="tb-s1"><canvas width="64" height="64"></canvas><div class="cd"></div><div class="cdt"></div></button>
-      <button class="tb" id="tb-s2"><canvas width="64" height="64"></canvas><div class="cd"></div><div class="cdt"></div></button>
-      <button class="tb" id="tb-s3"><canvas width="64" height="64"></canvas><div class="cd"></div><div class="cdt"></div></button>
-      <button class="tb" id="tb-s4" title="Habilidade racial"><canvas width="64" height="64"></canvas><div class="cd"></div><div class="cdt"></div></button>
+      <button class="tb" id="tb-s1"><canvas width="64" height="64"></canvas><div class="cd"></div><div class="cdt"></div><span class="lock"></span></button>
+      <button class="tb" id="tb-s2"><canvas width="64" height="64"></canvas><div class="cd"></div><div class="cdt"></div><span class="lock"></span></button>
+      <button class="tb" id="tb-s3"><canvas width="64" height="64"></canvas><div class="cd"></div><div class="cdt"></div><span class="lock"></span></button>
+      <button class="tb" id="tb-s4" title="Ultimate"><canvas width="64" height="64"></canvas><div class="cd"></div><div class="cdt"></div><span class="lock"></span></button>
+      <button class="tb" id="tb-racial" title="Habilidade racial"><canvas width="64" height="64"></canvas><div class="cd"></div><div class="cdt"></div></button>
       <button class="tb" id="tb-dodge"><canvas width="64" height="64"></canvas><div class="cd"></div></button>
       <button class="tb" id="tb-hp"><canvas width="64" height="64"></canvas><div class="count"></div></button>
       <button class="tb" id="tb-mp"><canvas width="64" height="64"></canvas><div class="count"></div></button>
@@ -258,8 +260,9 @@
               <tr><td><span class="kbd">W A S D</span> / setas</td><td>Mover</td></tr>
               <tr><td>Mouse</td><td>Mirar</td></tr>
               <tr><td>Clique esquerdo / <span class="kbd">Espaço</span> / <span class="kbd">J</span></td><td>Atacar (segure para atacar sem parar)</td></tr>
-              <tr><td><span class="kbd">1</span> <span class="kbd">2</span> <span class="kbd">3</span></td><td>Habilidades da classe</td></tr>
-              <tr><td><span class="kbd">4</span></td><td>Habilidade racial (sem custo de mana)</td></tr>
+              <tr><td><span class="kbd">1</span> <span class="kbd">2</span> <span class="kbd">3</span></td><td>Habilidades da sua raça e classe (níveis 1, 10 e 20)</td></tr>
+              <tr><td><span class="kbd">4</span></td><td>Ultimate equipada (só nas masmorras)</td></tr>
+              <tr><td><span class="kbd">V</span> / <span class="kbd">X</span></td><td>Habilidade racial (sem custo de mana)</td></tr>
               <tr><td><span class="kbd">Shift</span> / <span class="kbd">K</span></td><td>Esquiva (fica invulnerável por um instante)</td></tr>
               <tr><td><span class="kbd">Q</span> / <span class="kbd">R</span></td><td>Poção de vida / Poção de mana</td></tr>
               <tr><td><span class="kbd">E</span></td><td>Interagir (baús, escadas, portais, conversar com NPCs)</td></tr>
@@ -273,7 +276,7 @@
             <ul>
               <li>Arraste no lado esquerdo da tela para usar o joystick.</li>
               <li>Botão grande: atacar (segure). A mira é automática no inimigo mais próximo.</li>
-              <li>Botões menores: habilidades, esquiva e poções. O botão de borda verde é a habilidade racial. O botão azul "USAR" aparece perto de baús e escadas.</li>
+              <li>Botões menores: habilidades, esquiva e poções. O botão dourado é a Ultimate e o de borda verde é a habilidade racial. O botão azul "USAR" aparece perto de baús e escadas.</li>
             </ul>
             <h3>Dicas</h3>
             <ul>
@@ -284,6 +287,7 @@
               <li>A mochila tem 30 espaços e ganha +10 a cada 10 níveis (nível 11, 21, 31...). Cheia, ela não coleta novos itens.</li>
               <li>A esquiva atravessa projéteis e golpes. Fique de olho nas áreas vermelhas: são ataques prestes a acontecer.</li>
               <li>Cada masmorra tem 3 andares; no último vive um chefe. Derrotá-lo libera a próxima masmorra.</li>
+              <li>Cada combinação de raça e classe tem três habilidades próprias. Depois de vencer os cinco chefes, as masmorras passam a esconder Ultimates da sua classe: veja as pistas em Personagem → Habilidades.</li>
               <li>Ao subir de nível você ganha 3 pontos de atributo (tela Personagem).</li>
               <li>Nas masmorras, morrer faz você perder 20% do ouro e recomeçar a masmorra. Na Sobrevivência, a morte encerra a partida sem essa penalidade.</li>
               <li>A arma que você equipa aparece na mão do herói. Em Personagem → Aparência, pinte cabelo, pele e cada peça de roupa (só visual).</li>
@@ -383,7 +387,7 @@
         </div>
         <div>
           <h3 style="margin-top:0">Estatísticas</h3><div class="dstats" id="char-derived"></div>
-          <h3>Habilidades</h3><div id="char-skills"></div>
+          <h3>Habilidades</h3><div id="char-skills" class="sk-list"></div>
           <h3>Missões</h3><div id="char-quests"></div>
           <h3>Conquistas <span id="ach-count" class="muted small"></span></h3><div id="char-ach" class="ach-grid"></div>
           <h3>Registros</h3><div class="dstats" id="char-records"></div>

@@ -14,6 +14,7 @@ import { inventoryScreenMethods } from './inventory-screen.js';
 import { mapScreenMethods } from './map-screen.js';
 import { marketScreenMethods } from './market-screen.js';
 import { menuMethods } from './menus.js';
+import { skillsPanelMethods } from './skills-panel.js';
 import { settingsMethods } from './settings-screen.js';
 
 export class UI {
@@ -172,4 +173,4 @@ export class UI {
 }
 
 // cada sistema acrescenta seus métodos à classe (ver docs/DEVELOPMENT.md)
-mixin(UI, menuMethods, creationMethods, settingsMethods, marketScreenMethods, hudMethods, inventoryScreenMethods, characterScreenMethods, mapScreenMethods, dialogueMethods);
+mixin(UI, menuMethods, creationMethods, settingsMethods, marketScreenMethods, hudMethods, skillsPanelMethods, inventoryScreenMethods, characterScreenMethods, mapScreenMethods, dialogueMethods);

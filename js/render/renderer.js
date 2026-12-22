@@ -56,16 +56,19 @@ export const rendererMethods = {
     if (D.portal && inView(D.portal.x, D.portal.y, 60)) drawPortal(g, D.portal, t);
     for (const c of D.chests) if (inView(c.x, c.y, 30) && seen(c.x, c.y)) drawChest(g, c, t);
     for (const d of this.drops) if (inView(d.x, d.y, 70) && seen(d.x, d.y)) drawGround(g, d, t);
-    for (const z2 of this.zones) this.drawZone(g, z2);
+    this.drawRelics(g);
+    this.drawFields(g, 'ground');
     this.drawHazards(g, 'ground');
     for (const tg of this.telegraphs) this.drawTelegraph(g, tg);
     const list = [];
     for (const e of this.enemies) if (!e.dead && inView(e.x, e.y, 80) && D.isVisibleAt(e.x, e.y)) list.push(e);
     if (this.npcs) for (const n of this.npcs) if (inView(n.x, n.y, 60) && D.isVisibleAt(n.x, n.y)) list.push(n);
+    for (const f of this.fields) if (f.stand && inView(f.x, f.y, 80)) list.push(f);
     list.push(p); list.sort((a, b) => a.y - b.y);
     for (const e of list) e.draw(g);
     for (const pr of this.projectiles) if (inView(pr.x, pr.y, 30)) this.drawProjectile(g, pr);
     this.drawHazards(g, 'top');
+    this.drawFields(g, 'top');
     for (const f of this.effects) this.drawEffect(g, f);
     this.drawParticles(g, inView);
     this.drawFog(g, x0, y0, x1, y1);
@@ -145,8 +148,10 @@ export const rendererMethods = {
     for (const tc of D.torches) if (D.explored[D.idx(tc.tx, tc.ty)]) add(tc.x, tc.y, 140 + Math.sin(t * 11 + tc.ph) * 6, D.isVisible(tc.tx, tc.ty) ? 0.85 : 0.35);
     if (D.portal) add(D.portal.x, D.portal.y, 160, 0.8);
     if (D.stairs && D.explored[D.idx(D.stairs.tx, D.stairs.ty)]) add(D.stairs.x, D.stairs.y, 70, 0.5);
-    for (const pr of this.projectiles) if (pr.kind === 'fireball' || pr.kind === 'fireballE' || pr.kind === 'efire' || pr.kind === 'arcane' || pr.kind === 'pierce' || pr.kind === 'snipe') add(pr.x, pr.y, pr.kind === 'fireball' ? 110 : 60, 0.6);
+    for (const pr of this.projectiles) if (pr.kind === 'fireball' || pr.kind === 'fireballE' || pr.kind === 'efire' || pr.kind === 'arcane' || pr.kind === 'pierce' || pr.kind === 'snipe' || (pr.fx && pr.fx.color)) add(pr.x, pr.y, pr.kind === 'fireball' ? 110 : 60, 0.6);
     for (const f of this.effects) if (f.light) add(f.x || (f.pts && f.pts[1].x) || 0, f.y || (f.pts && f.pts[1].y) || 0, (f.r1 || f.r || 120) * 1.3, 0.8 * f.t / f.max);
+    for (const f of this.fields) if (f.light) add(f.x, f.y, f.light * 1.4, 0.7);
+    for (const r of D.relics || []) if (D.isVisible(r.tx, r.ty)) add(r.x, r.y, 90, 0.8);
     for (const e of this.enemies) if (e.isBoss && e.awake) add(e.x, e.y, 120, 0.4);
     for (const d of this.drops) if (d.item && d.item.rarity >= 3) add(d.x, d.y, 50, 0.5);
     this.ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -195,7 +200,7 @@ export const rendererMethods = {
         break;
       }
       case 'windblade': g.rotate(pr.a); glow('#c8f0ff', 11); g.strokeStyle = 'rgba(235,252,255,.95)'; g.lineWidth = 2.4; g.beginPath(); g.arc(-4, 0, 8, -1.1, 1.1); g.stroke(); break;
-      default: g.fillStyle = '#fff'; circ(g, 0, 0, pr.r);
+      default: this.drawSkillShot(g, pr, glow);
     }
     g.restore();
   },
@@ -229,7 +234,7 @@ export const rendererMethods = {
       }
       case 'ghost': { g.save(); g.globalAlpha = 0.3 * k; g.translate(f.x, f.y); drawHero(g, f.cls, { t: 0, aim: f.aim, swing: -1, race: f.race, look: f.look, weapon: f.weapon === undefined ? null : f.weapon }); g.restore(); break; }
       case 'spawn': { g.save(); g.translate(f.x, f.y); g.rotate((1 - k) * 6); g.strokeStyle = rgba(f.color, 0.8 * k); g.lineWidth = 3; g.beginPath(); g.ellipse(0, 0, 22 * (1.2 - k * 0.6), 10 * (1.2 - k * 0.6), 0, 0, TAU); g.stroke(); g.restore(); break; }
-      case 'fallArrow': { const off = 46 * k; g.save(); g.translate(f.x + off * 0.4, f.y - off); g.strokeStyle = '#e8dfc4'; g.lineWidth = 1.6; ln(g, 0, -12, 0, 0); g.fillStyle = '#c7ccd4'; tri(g, -2.5, 0, 2.5, 0, 0, 5); g.restore(); if (k < 0.2) { g.fillStyle = 'rgba(200,190,160,.5)'; circ(g, f.x, f.y, 3); } break; }
+      default: this.drawSkillEffect(g, f, k);
     }
   },
   drawTelegraph(g, tg) {
@@ -248,11 +253,6 @@ export const rendererMethods = {
       g.fillStyle = `rgba(255,80,40,${0.25 + 0.1 * k})`; g.fillRect(0, -tg.w / 2, tg.len * k, tg.w);
     }
     g.restore();
-  },
-  drawZone(g, z) {
-    g.save(); g.strokeStyle = 'rgba(220,240,150,.55)'; g.lineWidth = 2; g.setLineDash([8, 6]); g.lineDashOffset = -this.time * 30;
-    g.beginPath(); g.arc(z.x, z.y, z.r, 0, TAU); g.stroke(); g.setLineDash([]);
-    g.fillStyle = 'rgba(200,230,120,.08)'; g.fill(); g.restore();
   },
   drawMinimap(g, size, big) {
     const D = this.dungeon; if (!D) return;

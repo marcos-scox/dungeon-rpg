@@ -31,6 +31,8 @@ export const ACHIEVEMENTS = [
   { id: 'full_gear', name: 'Armado até os Dentes', desc: 'Ocupe os cinco espaços de equipamento.', test: g => SLOTS.every(s => g.player.equip[s]) },
   { id: 'explorer', name: 'Cartógrafo', desc: 'Explore 95% de um andar.', test: g => g.state === 'play' && !!g.dungeon && g.dungeon.exploredPct() >= 0.95 },
   { id: 'abyss_10', name: 'Abismo Sem Fim', desc: 'Alcance o andar 10 do Abismo Eterno.', test: g => g.progress.endlessBest >= 10 },
+  { id: 'ultimate_1', name: 'Poder Desperto', desc: 'Descubra sua primeira Ultimate.', test: g => g.progress.ultimates.found.length >= 1 },
+  { id: 'ultimate_all', name: 'Mestre das Ultimates', desc: 'Descubra as cinco Ultimates da sua classe.', test: g => g.progress.ultimates.found.length >= 5 },
   { id: 'secret_1', name: 'Olhos Atentos', desc: 'Encontre uma passagem secreta.', test: g => (g.stats.secrets || 0) >= 1 },
   { id: 'phoenix', name: 'Fênix', desc: 'Volte a explorar depois de cair em combate.', test: g => g.stats.deaths >= 1 && g.state === 'play' },
 ];

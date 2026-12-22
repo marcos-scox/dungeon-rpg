@@ -1,5 +1,5 @@
 /**
- * Classes jogáveis (Cavaleiro, Mago, Arqueiro): atributos-base, ataque e habilidades.
+ * Classes jogáveis (Cavaleiro, Mago, Arqueiro): atributos-base, ataque e textos. As habilidades vêm da combinação de raça e classe (skills/combo-skills.js).
  */
 // O id interno 'warrior' foi mantido para os saves e as armas existentes continuarem válidos; o nome exibido é Cavaleiro.
 export const CLASSES = {
@@ -7,9 +7,8 @@ export const CLASSES = {
     id: 'warrior', name: 'Cavaleiro', color: '#a8382a', accent: '#d9a441',
     hp: 140, hpL: 16, mp: 40, mpL: 4, speed: 150, base: { str: 8, def: 7, int: 2, agi: 4 }, primary: 'str',
     atkCd: 0.5, range: 64, attack: { name: 'Golpe de Espada', icon: 'sword', desc: 'Golpe corpo a corpo em arco que atinge vários inimigos.' },
-    desc: 'Guerreiro de espada e escudo. Muita vida e defesa, luta corpo a corpo e protege-se atrás do escudo.',
-    role: 'Corpo a corpo · Tanque', pros: ['Vida e defesa altas', 'Força elevada: golpes que atingem grupos', 'Escudo reduz o dano recebido'], cons: ['Precisa encostar nos inimigos', 'Pouca mana', 'Velocidade normal'],
-    skills: ['cleave', 'bulwark', 'charge']
+    desc: 'Guerreiro de espada e escudo. Muita vida e defesa, luta corpo a corpo e segura a linha de frente.',
+    role: 'Corpo a corpo · Tanque', pros: ['Vida e defesa altas', 'Força elevada: golpes que atingem grupos', 'Aguenta mais golpes que as outras classes'], cons: ['Precisa encostar nos inimigos', 'Pouca mana', 'Velocidade normal'],
   },
   mage: {
     id: 'mage', name: 'Mago', color: '#3a4fbf', accent: '#8fd3ff',
@@ -17,7 +16,6 @@ export const CLASSES = {
     atkCd: 0.48, range: 0, attack: { name: 'Projétil Arcano', icon: 'arcane', desc: 'Dispara um projétil mágico à distância.' },
     desc: 'Canaliza fogo e magia arcana. Muita mana e inteligência, magias devastadoras à distância.',
     role: 'Distância · Magia em área', pros: ['Inteligência e mana altas', 'Magias em área à distância', 'Recargas mais curtas'], cons: ['Menor defesa física', 'Pouca vida', 'Depende de mana'],
-    skills: ['fireball', 'chain', 'arcburst']
   },
   archer: {
     id: 'archer', name: 'Arqueiro', color: '#3c7a35', accent: '#c9e27a',
@@ -25,7 +23,6 @@ export const CLASSES = {
     atkCd: 0.5, range: 0, attack: { name: 'Disparo', icon: 'arrow', desc: 'Dispara uma flecha veloz à distância.' },
     desc: 'Caçador ágil e veloz. Ataques à distância precisos, mais críticos e maior velocidade de movimento.',
     role: 'Distância · Críticos', pros: ['Agilidade e velocidade altas', '+5% de chance de crítico', 'Ataca de longe'], cons: ['Vida e defesa medianas', 'Pouca mana', 'Dano em área limitado'],
-    skills: ['pierce', 'rain', 'snipe']
   },
 };
 

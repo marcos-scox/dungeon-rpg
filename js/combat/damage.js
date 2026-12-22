@@ -32,9 +32,10 @@ export const damageMethods = {
     const critChance = o.noCrit ? 0 : attacker ? attacker.critChance : (src && src.owner === 'e' ? ENEMY_CRIT.base : 0);
     const crit = critChance > 0 && Math.random() < critChance;
     if (crit) d *= attacker && attacker.isBoss ? ENEMY_CRIT.bossMult : ENEMY_CRIT.mult;
-    if (p.buffs.bulwark > 0) d *= 0.35;
-    if (p.buffs.stoneskin > 0) d *= 0.5;
-    const steady = p.buffs.bulwark > 0 || p.buffs.stoneskin > 0;
+    if (attacker && attacker.st && attacker.st.weak > 0) d *= 0.75;   // inimigo enfraquecido (Forja Arcana)
+    d *= p.takenMult();   // Pele de Pedra e fortalecimentos das habilidades, com limite
+    const steady = p.steady, blocked = d; d = p.absorb(d, attacker);
+    if (d < 0.5 && blocked >= 0.5) { p.iframes = o.iframes != null ? o.iframes : 0.3; p.lastHit = 0; return true; }   // tudo absorvido pelo escudo
     d = Math.max(1, Math.round(d));
     p.hp -= d; p.iframes = o.iframes != null ? o.iframes : 0.3; p.hurtT = 0.25; p.lastHit = 0; this.hurtFlash = crit ? 0.5 : 0.35;
     if (crit) { this.addText(p.x, p.y - 34, 'CRÍTICO -' + d, '#ff3a1a', 17, true); this.shake(7); this.sound.play('crit'); }

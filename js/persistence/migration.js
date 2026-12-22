@@ -1,7 +1,6 @@
 /**
  * Migrações de saves antigos (LocalStorage 1.0, personagem único 1.1/1.2) e recuperação da cópia de emergência.
  */
-import { CLASSES } from '../character/classes.js';
 import { RACES } from '../character/races.js';
 import { defaultProgress, defaultStats } from '../core/game-state.js';
 import { safeParse, safeStorage } from '../core/utils.js';
@@ -16,7 +15,7 @@ export function convertV1(v) {
   const pr = v.progress && typeof v.progress === 'object' ? v.progress : defaultProgress();
   return {
     meta: { formatVersion: SAVE_FORMAT_VERSION, gameVersion: GAME_VERSION, createdAt: at, savedAt: at, saveCount: 0, migratedFrom: 'LocalStorage (formato 1)', migratedAt: now },
-    character: { name: v.name, cls: v.cls, level: v.level, xp: v.xp, hp: v.hp, mp: v.mp, base: v.base, points: v.points, gold: v.gold, skills: { ids: CLASSES[v.cls] ? CLASSES[v.cls].skills.slice() : [], cooldowns: [0, 0, 0, 0] }, buffs: { fury: 0 } },
+    character: { name: v.name, cls: v.cls, level: v.level, xp: v.xp, hp: v.hp, mp: v.mp, base: v.base, points: v.points, gold: v.gold, skills: { cooldowns: [0, 0, 0, 0, 0] }, buffs: { fury: 0 } },
     inventory: { bag: v.bag, equip: v.equip },
     progress: { unlocked: pr.unlocked, bosses: pr.bosses, endlessBest: pr.endlessBest || 0, victory: !!pr.victory, quests: {}, stats: v.stats || defaultStats(), shop: v.shop || null },
     world: { run: v.run || null, location: { area: v.run ? 'dungeon' : 'camp' }, exploration: null },

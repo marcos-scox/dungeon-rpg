@@ -14,11 +14,13 @@
 
 Qualquer raça combina com qualquer classe, e a escolha é permanente para o personagem. Para experimentar outra combinação, crie outro personagem: cada um tem o seu próprio salvamento.
 
-- A **raça** muda os atributos naturais (vida, força, defesa, agilidade, inteligência, resistência) e dá uma **habilidade racial** na tecla `4`, sem custo de mana.
-- A **classe** define o ataque básico, as três habilidades (teclas `1` a `3`) e o atributo principal, que é o que mais aumenta o dano:
+- A **raça** muda os atributos naturais (vida, força, defesa, agilidade, inteligência, resistência) e dá uma **habilidade racial** nas teclas `V` ou `X`, sem custo de mana.
+- A **classe** define o ataque básico, as Ultimates que você pode descobrir (tecla `4`) e o atributo principal, que é o que mais aumenta o dano:
   - **Cavaleiro**: Força;
   - **Mago**: Inteligência;
   - **Arqueiro**: Agilidade.
+
+- A **combinação** das duas define as três habilidades das teclas `1` a `3`, liberadas nos níveis 1, 10 e 20. A lista completa está em [SKILLS.md](SKILLS.md).
 
 Algumas combinações naturais: Troll ou Anão Cavaleiro (muito resistentes), Elfo Mago ou Elfo Arqueiro (mais dano e mobilidade, menos vida), Ogro ou Viking Cavaleiro (dano corpo a corpo alto). Todas as 15 combinações conseguem terminar todas as masmorras.
 

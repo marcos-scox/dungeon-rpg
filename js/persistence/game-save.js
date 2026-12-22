@@ -24,11 +24,11 @@ export const gameSaveMethods = {
       case 'settings': return { sfx: this.sound.sfxOn, music: this.sound.musicOn };
       case 'character': return { id: p.id, name: p.name, race: p.race, cls: p.cls, createdAt: p.createdAt, look: p.look, level: p.level, xp: p.xp, hp: p.dead ? p.maxHp : Math.round(p.hp), mp: Math.round(p.mp),
         base: { str: p.base.str, def: p.base.def, int: p.base.int, agi: p.base.agi }, points: p.points, gold: p.gold,
-        skills: { ids: p.C.skills.slice(), racial: p.racial.id, cooldowns: p.cds.map(c => Math.max(0, Math.round(c * 10) / 10)) }, buffs: { fury: Math.max(0, Math.round(p.buffs.fury)) } };
+        skills: { ids: p.skillIds.slice(), unlocked: p.skillIds.map((id, i) => p.skillUnlocked(i)), ultimate: p.ultimate, racial: p.racial.id, cooldowns: p.cds.map(c => Math.max(0, Math.round(c * 10) / 10)) }, buffs: { fury: Math.max(0, Math.round(p.buffs.fury)) } };
       case 'inventory': return { bag: p.bag.items, equip: p.equip };
       case 'progress': {
         const st = {}; for (const k in this.stats) st[k] = k === 'time' ? Math.floor(this.stats[k]) : this.stats[k];
-        return { unlocked: this.progress.unlocked, bosses: this.progress.bosses, endlessBest: this.progress.endlessBest, victory: !!this.progress.victory, survival: this.progress.survival, quests: this.quests, stats: st, market: this.marketForSave() };
+        return { unlocked: this.progress.unlocked, bosses: this.progress.bosses, endlessBest: this.progress.endlessBest, victory: !!this.progress.victory, survival: this.progress.survival, ultimates: this.progress.ultimates, quests: this.quests, stats: st, market: this.marketForSave() };
       }
       case 'world': {
         const inDungeon = this.state === 'play' && !!this.dungeon && !!this.run && this.mode !== 'survival';
@@ -43,12 +43,12 @@ export const gameSaveMethods = {
   // reconstrói o estado do jogo a partir de um salvamento validado
   applySnapshot(s) {
     const c = s.character;
-    this.player = new Player(this, Object.assign({}, c, { bag: s.inventory.bag, equip: s.inventory.equip }));
+    this.player = new Player(this, Object.assign({}, c, { ultimate: c.skills.ultimate, bag: s.inventory.bag, equip: s.inventory.equip }));
     const p = this.player;
-    c.skills.cooldowns.forEach((v, i) => { if (i < 4) p.cds[i] = v; });
+    c.skills.cooldowns.forEach((v, i) => { if (i < p.cds.length) p.cds[i] = v; });
     p.buffs.fury = c.buffs.fury || 0;
     const pr = s.progress;
-    this.progress = { unlocked: pr.unlocked, bosses: pr.bosses.slice(), endlessBest: pr.endlessBest, victory: pr.victory, survival: pr.survival || defaultProgress().survival };
+    this.progress = { unlocked: pr.unlocked, bosses: pr.bosses.slice(), endlessBest: pr.endlessBest, victory: pr.victory, survival: pr.survival || defaultProgress().survival, ultimates: pr.ultimates || defaultProgress().ultimates };
     this.quests = pr.quests || {}; this.stats = Object.assign(defaultStats(), pr.stats);
     this.market = pr.market || null;
     this.achievements = s.achievements.unlocked.slice();

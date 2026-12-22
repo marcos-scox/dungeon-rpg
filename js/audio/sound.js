@@ -78,6 +78,19 @@ export class Sound {
       case 'eshot': this.tone(420, 0.12, 'triangle', 0.06, 200); break;
       case 'summon': this.tone(200, 0.5, 'sine', 0.12, 600); this.noise(0.5, 0.12, 2000, 'bandpass', 400); break;
       case 'teleport': this.tone(300, 0.35, 'sine', 0.1, 1200); this.noise(0.3, 0.1, 3000, 'highpass'); break;
+      case 'soul': this.tone(520, 0.45, 'sine', 0.09, 210); this.tone(784, 0.5, 'sine', 0.05, 330, 0.06); this.noise(0.4, 0.07, 2600, 'bandpass', 700); break;
+      case 'rune': [440, 660, 990].forEach((f, i) => this.tone(f, 0.28, 'triangle', 0.09, f * 1.5, i * 0.05)); break;
+      case 'anvil': this.tone(1480, 0.35, 'triangle', 0.13, 1390); this.tone(2210, 0.22, 'sine', 0.07); this.noise(0.06, 0.25, 3800, 'highpass'); break;
+      case 'totem': [98, 98, 131].forEach((f, i) => this.tone(f, 0.22, 'sine', 0.26, 60, i * 0.13)); this.noise(0.3, 0.08, 500); break;
+      case 'gravity': this.tone(60, 0.8, 'sine', 0.26, 190); this.tone(240, 0.8, 'triangle', 0.06, 40); break;
+      case 'chains': for (let i = 0; i < 5; i++) { this.noise(0.05, 0.2, 4200 + i * 300, 'bandpass', null, i * 0.045); this.tone(1700 - i * 130, 0.05, 'square', 0.03, null, i * 0.045); } break;
+      case 'meteor': this.tone(700, 0.9, 'sawtooth', 0.08, 60); this.noise(0.9, 0.24, 2400, 'bandpass', 160); break;
+      case 'thunder': this.noise(0.1, 0.4, 5200, 'bandpass', 900); this.noise(0.8, 0.36, 480, 'lowpass', 50, 0.06); this.tone(70, 0.6, 'sine', 0.2, 32, 0.05); break;
+      case 'raven': for (let i = 0; i < 3; i++) { this.tone(760 - i * 60, 0.13, 'sawtooth', 0.07, 430, i * 0.15); this.noise(0.1, 0.1, 1800, 'bandpass', 900, i * 0.15); } break;
+      case 'horn': this.tone(147, 0.75, 'sawtooth', 0.13, 151); this.tone(220, 0.7, 'sawtooth', 0.08, 224, 0.06); this.tone(294, 0.5, 'triangle', 0.07, null, 0.16); break;
+      case 'counter': this.tone(1900, 0.18, 'square', 0.08, 900); this.noise(0.12, 0.3, 4500, 'bandpass', 1500); this.tone(210, 0.2, 'sawtooth', 0.12, 80, 0.05); break;
+      case 'ultimate': [131, 196, 262, 392].forEach((f, i) => this.tone(f, 0.7, 'sawtooth', 0.09, f * 1.5, i * 0.05)); this.noise(0.6, 0.2, 500, 'bandpass', 3200); break;
+      case 'relic': [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => this.tone(f, 0.6, 'triangle', 0.1, null, i * 0.09)); break;
       case 'buy': this.tone(880, 0.06, 'square', 0.05); this.tone(1320, 0.1, 'square', 0.05, null, 0.05); break;
     }
   }

@@ -74,7 +74,8 @@ export class Input {
     bind('tb-s1', () => this.g.castSkill(0, 'touch'));
     bind('tb-s2', () => this.g.castSkill(1, 'touch'));
     bind('tb-s3', () => this.g.castSkill(2, 'touch'));
-    bind('tb-s4', () => this.g.castRacial('touch'));
+    bind('tb-s4', () => this.g.castUltimate('touch'));
+    bind('tb-racial', () => this.g.castRacial('touch'));
     bind('tb-dodge', () => this.g.dodge());
     bind('tb-hp', () => this.g.quickPotion('hp_potion'));
     bind('tb-mp', () => this.g.quickPotion('mp_potion'));

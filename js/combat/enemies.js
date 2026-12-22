@@ -41,7 +41,7 @@ export class Enemy {
     this.name = elite ? D.eliteName : D.name;
     this.atkT = rand(0.5, 1.5); this.windT = 0; this.windMax = 1; this.swingFx = 0;
     this.alerted = false; this.flash = 0; this.face = 1; this.rot = 0; this.anim = Math.random() * 10; this.moving = false;
-    this.st = { burn: 0, burnDps: 0, burnTick: 0, stun: 0, freeze: 0, slow: 0, mark: 0 };
+    this.st = { burn: 0, burnDps: 0, burnTick: 0, stun: 0, freeze: 0, slow: 0, mark: 0, weak: 0 };
     this.kb = { x: 0, y: 0 }; this.home = { x, y }; this.wt = rand(0, 2); this.wx = x; this.wy = y;
     this.strafe = chance(0.5) ? 1 : -1; this.strafeT = rand(1, 2); this.alertFx = 0; this.dead = false; this.alpha = 1; this.z = 0;
     this.blinkCd = 2; this.chargeCd = rand(2, 4);
@@ -61,6 +61,7 @@ export class Enemy {
     if (this.st.freeze > 0) this.st.freeze -= dt;
     if (this.st.mark > 0) this.st.mark -= dt;
     if (this.st.slow > 0) this.st.slow -= dt;
+    if (this.st.weak > 0) this.st.weak -= dt;
     if (Math.abs(this.kb.x) + Math.abs(this.kb.y) > 2) {
       g.move(this, this.kb.x * dt, this.kb.y * dt);
       const f = Math.max(0, 1 - dt * 8); this.kb.x *= f; this.kb.y *= f;

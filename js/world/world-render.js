@@ -420,12 +420,13 @@ export function renderOpenWorld(game, g, cx, cy, z) {
   drawWorldLighting(g, game, cx, cy);
   const inView = (x, y, margin = 50) => x > cx - margin && x < cx + game.viewW + margin && y > cy - margin && y < cy + game.viewH + margin;
   for (const d of game.drops) if (inView(d.x, d.y, 50)) drawGround(g, d, game.time);
-  for (const z2 of game.zones) game.drawZone(g, z2);
+  game.drawFields(g, 'ground');
   game.drawHazards(g, 'ground');
   for (const tg of game.telegraphs) game.drawTelegraph(g, tg);
   const list = [];
   for (const e of game.enemies) if (!e.dead && inView(e.x, e.y, 60)) list.push({ y: e.y, entity: e });
   for (const n of game.npcs || []) if (inView(n.x, n.y, 70)) list.push({ y: n.y, entity: n });
+  for (const f of game.fields) if (f.stand && inView(f.x, f.y, 80)) list.push({ y: f.y, entity: f });
   list.push({ y: p.y, entity: p });
   const highProps = D.highPropsByChunk ? collectChunkProps(D.highPropsByChunk, D, left, top, right, bottom) : D.highProps || [];
   for (const prop of highProps) if (inView(prop.x + prop.width * .5, prop.sortY, Math.max(prop.width, prop.height))) list.push({ y: prop.sortY, prop });
@@ -433,6 +434,7 @@ export function renderOpenWorld(game, g, cx, cy, z) {
   for (const item of list) { if (item.prop) drawTallProp(g, item.prop, game.time); else item.entity.draw(g); }
   for (const pr of game.projectiles) if (inView(pr.x, pr.y, 30)) game.drawProjectile(g, pr);
   game.drawHazards(g, 'top');
+  game.drawFields(g, 'top');
   for (const f of game.effects) game.drawEffect(g, f);
   game.drawParticles(g, inView);
 }

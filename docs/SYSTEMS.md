@@ -19,12 +19,22 @@ Este documento descreve cada sistema e onde ele fica no código. Os caminhos sã
   - armadura = `defesa×2 + armadura dos itens × raça`;
   - crítico = `5% + agilidade×0,4% + itens (+5% para o Arqueiro)`, com teto de 60%.
 - **Dano causado:** `poder × (0,85 a 1,15) × multiplicador da habilidade × bônus`. O crítico multiplica por 1,75. Nos inimigos, a armadura reduz por `50/(50+armadura)`.
-- **Habilidades** (`character/skills.js`): os dados (`SKILLS`) e a execução (`sk_*`, `castRacial`) ficam juntos. As recargas ficam em `player.cds[0..3]`; o índice 3 é a habilidade racial.
+
+## Habilidades — `skills/`
+
+- `combo-skills.js`: dados das 45 habilidades e `COMBOS` (combinação → três ids). `ultimates.js`: dados das 15 Ultimates e das formas de descoberta.
+- `cast.js`: nível, mana, recarga e despacho para `sk_<id>`. As recargas ficam em `player.cds`: 0–2 habilidades, 3 Ultimate, 4 racial.
+- `cast-warrior.js`, `cast-mage.js`, `cast-archer.js`, `cast-ultimates.js`, `cast-racial.js`: execução de cada habilidade.
+- `boons.js`: fortalecimentos temporários (`addBoon`), escudos e bloqueios. Entram em `rollDmg`, na velocidade de ataque e em `damagePlayer`, com os tetos de `BOON_LIMITS`.
+- `area.js`: `areaHit` (dano em área pelo sistema normal de combate, com limite de alvos), atração, almas ligadas e escolha de alvo.
+- `fields.js`: criações que ficam no mapa (`game.fields`) e ações com atraso (`game.later`). Tudo some ao trocar de mapa.
+- O desenho fica em `render/skill-render.js` e `render/boon-render.js`; os ícones, em `ui/skill-icons.js`; a tela, em `ui/skills-panel.js`.
+- `progression/ultimate-discovery.js`: relíquias, pergaminhos, fragmentos, provações e recompensas. Os objetos são colocados a cada visita (`placeRelics`) e não alteram o mapa salvo.
 
 ## Combate — `combat/`
 
 - `combat.js`: uso de habilidades, mira automática, dano em inimigos, efeitos (atordoar, congelar, queimar, expor), mortes e derrota de chefes.
-- `damage.js`: dano recebido pelo herói. Calcula `100/(100+armadura)`, resistência contra projéteis e magia, Defesa Absoluta (−65%), Pele de Pedra (−50%) e a esquiva do Passo Élfico.
+- `damage.js`: dano recebido pelo herói. Calcula `100/(100+armadura)`, resistência contra projéteis e magia, Pele de Pedra (−50%), fortalecimentos e escudos das habilidades e a esquiva do Passo Élfico.
 - `enemies.js`: inteligência artificial por tipo (`ai_melee`, `ai_ranged`, `ai_pounce`, `ai_brute`, `ai_knight`, `ai_caster`), com perseguição por mapa de fluxo, alerta e versões Campeãs.
 - `bosses.js`: padrões de ataque sorteados (anéis de projéteis, invocações, investidas, ondas de choque, meteoros), avisos visuais e segunda fase.
 - `projectiles.js`: projéteis de ambos os lados, perfuração, explosões em área e queimadura.
